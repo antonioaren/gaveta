@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { expect, it } from 'vitest';
+import { MCP_PATCH_EDIT_TOOL } from '../packages/cli/src/mcp/patch-edit.ts';
 import { listMcpToolDefinitions } from '../packages/cli/src/mcp/tool-definitions.ts';
 import { commands } from '../packages/cli/src/registry.ts';
 import { parseJson, withTempVaultAsync, type JsonEnvelope } from './helpers.ts';
@@ -58,9 +59,10 @@ it('lists MCP tools for every CLI leaf command except mcp and serve', async () =
     await withMcpClient({}, directory, async (client) => {
       const listed = await client.listTools();
       const names = listed.tools.map((tool) => tool.name).sort();
-      const expected = listMcpToolDefinitions(commands)
-        .map((tool) => tool.name)
-        .sort();
+      const expected = [
+        ...listMcpToolDefinitions(commands).map((tool) => tool.name),
+        MCP_PATCH_EDIT_TOOL,
+      ].sort();
       expect(names).toEqual(expected);
     });
   } finally {

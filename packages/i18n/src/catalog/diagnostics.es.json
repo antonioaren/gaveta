@@ -115,6 +115,14 @@
     "message": "No hay ninguna sección con ese id.",
     "hint": "Usa gaveta read --as outline para ver los ids de sección."
   },
+  "E_PATCH_NOT_FOUND": {
+    "message": "old_string del parche no aparece exactamente una vez en el ámbito.",
+    "hint": "Vuelve a leer la nota (o la sección) y coincide el HTML byte a byte."
+  },
+  "E_PATCH_AMBIGUOUS": {
+    "message": "old_string del parche coincide más de una vez en el ámbito.",
+    "hint": "Acota el ámbito con section_id o añade más contexto alrededor."
+  },
   "E_TASK_NOT_FOUND": {
     "message": "No hay ninguna tarea con ese id en la nota.",
     "hint": "Usa gaveta todo list <ref> para ver los ids de tarea."

@@ -34,6 +34,10 @@ Successful reads and failures both return **JSON text** (`application/json`) usi
 
 URI builders used by the server live in `packages/cli/src/mcp/resources.ts` (`buildGavetaNoteUri`, `parseGavetaNoteUri`) for reuse in later MCP work.
 
+## `patch_edit`
+
+Partial note edits without resending the full `<article>`. The tool applies an ordered list of `{ section_id?, old_string, new_string }` replacements on the note HTML. Each `old_string` must match **exactly once** in its scope (the section inner HTML when `section_id` or a `ref#section-id` anchor is set, otherwise the full file). `if_match` must be the current `sha256:` content hash from **`read`** or a note resource. On success the JSON envelope includes the new `hash`; on hash mismatch you get `E_CONFLICT`. Failed matches return `E_PATCH_NOT_FOUND` or `E_PATCH_AMBIGUOUS` without writing.
+
 ## CLI parity
 
 Prefer MCP when the agent host supports it; otherwise shell the same commands documented in **`gaveta guide`**. See **[Agent skill](skill.md)**.

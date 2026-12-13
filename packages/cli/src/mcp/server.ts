@@ -5,6 +5,7 @@ import { invokeMcpTool } from './invoke.ts';
 import { buildMcpInputSchema } from './schema.ts';
 import { registerGavetaMcpResources } from './resources.ts';
 import { listMcpToolDefinitions } from './tool-definitions.ts';
+import { registerPatchEditMcpTool } from './patch-edit.ts';
 import { cliVersion } from '../commands/version.ts';
 
 function logStderr(message: string): void {
@@ -29,6 +30,7 @@ export function createMcpServer(
     env: options.env ?? process.env,
   };
   registerGavetaMcpResources(server, resourceContext);
+  registerPatchEditMcpTool(server, resourceContext);
   for (const tool of listMcpToolDefinitions(registry)) {
     server.registerTool(
       tool.name,

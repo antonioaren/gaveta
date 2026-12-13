@@ -289,6 +289,8 @@ Es lo que imprime `gaveta guide`. La fuente de verdad será un módulo del núcl
 | `E_CONFLICT` | `--if-match` no coincide |
 | `E_IF_MATCH_REQUIRED` | Falta `If-Match` en una escritura de la API |
 | `E_SECTION_NOT_FOUND` | El id de sección no existe en la nota |
+| `E_PATCH_NOT_FOUND` | `old_string` del parche no aparece exactamente una vez en el ámbito |
+| `E_PATCH_AMBIGUOUS` | `old_string` del parche coincide más de una vez en el ámbito |
 | `E_TASK_NOT_FOUND` | No hay ninguna tarea con ese id en la nota |
 | `W_LINK_PENDING` | Enlace pendiente creado |
 | `W_LINK_HREF_STALE` | `href` canónico desfasado respecto a `data-g-to` |

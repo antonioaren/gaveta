@@ -524,6 +524,7 @@ export {
   createNote,
   editNote,
   editNoteMeta,
+  patchNote,
   linkNote,
   noteContentHash,
   readNote,
