@@ -178,6 +178,31 @@ describe('new, read and edit', () => {
     });
   });
 
+  it('reads a single section when the ref includes #section-id', async () => {
+    await withTemp(async (parent) => {
+      const root = await makeVault(parent);
+      const created = capture(
+        root,
+        '<article><h1>Secciones</h1><section id="intro"><p>Intro</p></section><section id="resto"><p>Resto</p></section></article>',
+      );
+      expect(
+        await runCli(
+          argv('new', 'Secciones', '--type', 'doc', '--from', '-', '--json'),
+          created.io,
+        ),
+      ).toBe(EXIT_CODES.ok);
+
+      const read = capture(root);
+      expect(
+        await runCli(argv('read', 'Secciones#intro', '--as', 'outline', '--json'), read.io),
+      ).toBe(EXIT_CODES.ok);
+      const body = parseEnvelope(read.stdout());
+      expect(body.data?.section).toBe('intro');
+      expect(body.data?.outline?.sections).toHaveLength(1);
+      expect(body.data?.outline?.sections[0]?.id).toBe('intro');
+    });
+  });
+
   it('snapshots stable error envelopes for each command', async () => {
     await withTemp(async (parent) => {
       const root = await makeVault(parent);
