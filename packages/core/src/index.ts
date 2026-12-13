@@ -349,6 +349,17 @@ export { initVault } from './vault/init.ts';
 export type { AgentInstructionResult, InitVaultOptions, InitVaultResult } from './vault/init.ts';
 
 export {
+  BUNDLED_WORKFLOW_TEMPLATE_IDS,
+  BUNDLED_WORKFLOW_TEMPLATES,
+  bundledWorkflowTemplatePaths,
+  readWorkflowTemplateBody,
+  workflowTemplateRelativePath,
+  writeDefaultWorkflowTemplates,
+  WORKFLOW_TEMPLATES_DIRECTORY,
+  type WorkflowTemplateId,
+} from './vault/workflow-templates.ts';
+
+export {
   AGENT_INSTRUCTION_TARGETS,
   agentInstructionRelativePath,
   expandAgentInstructionTargets,

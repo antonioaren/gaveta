@@ -11,10 +11,19 @@ import {
 import { withTemp } from './fixture.ts';
 import { bundledVaultAssetHashes } from './assets.ts';
 import { initVault } from './init.ts';
+import {
+  BUNDLED_WORKFLOW_TEMPLATE_IDS,
+  workflowTemplateRelativePath,
+} from './workflow-templates.ts';
 import { DEFAULT_MERMAID_BOOT_JS, DEFAULT_MERMAID_MIN_JS } from '../mermaid/assets.ts';
 import { DEFAULT_THEME_CSS } from '../theme/theme.ts';
 import { INDEX_SCHEMA_VERSION, openVaultIndex } from '../sqlite/store.ts';
 import { AGENT_BLOCK_END, AGENT_BLOCK_START } from './agent-block.ts';
+
+const WORKFLOW_TEMPLATE_PATHS = BUNDLED_WORKFLOW_TEMPLATE_IDS.flatMap((id) => [
+  workflowTemplateRelativePath(id, 'en'),
+  workflowTemplateRelativePath(id, 'es'),
+]);
 
 function countOf(text: string, needle: string): number {
   let count = 0;
@@ -53,6 +62,7 @@ it('creates config, theme, and an empty index without touching existing html', a
       '.gaveta/templates/dashboard.html',
       '.gaveta/templates/design.html',
       '.gaveta/templates/artifact.html',
+      ...WORKFLOW_TEMPLATE_PATHS,
     ]);
     expect(created.preserved).toEqual([]);
     expect(created.agentInstructions).toEqual([]);
@@ -99,6 +109,7 @@ it('creates config, theme, and an empty index without touching existing html', a
       '.gaveta/templates/dashboard.html',
       '.gaveta/templates/design.html',
       '.gaveta/templates/artifact.html',
+      ...WORKFLOW_TEMPLATE_PATHS,
     ]);
     expect(await readFile(join(root, '.gaveta/config.json'))).toEqual(configBytes);
     expect(await readFile(join(root, '.gaveta/theme.css'))).toEqual(themeBytes);
@@ -131,6 +142,7 @@ it('fills only the vault files that are missing and keeps a custom config', asyn
       '.gaveta/templates/dashboard.html',
       '.gaveta/templates/design.html',
       '.gaveta/templates/artifact.html',
+      ...WORKFLOW_TEMPLATE_PATHS,
     ]);
     expect(result.preserved).toEqual(['.gaveta/config.json']);
     const after = await readVaultConfig(root);
@@ -162,6 +174,7 @@ it('leaves an existing index byte-for-byte, even when it is not a database', asy
       '.gaveta/templates/dashboard.html',
       '.gaveta/templates/design.html',
       '.gaveta/templates/artifact.html',
+      ...WORKFLOW_TEMPLATE_PATHS,
     ]);
     expect(result.preserved).toEqual([
       '.gaveta/config.json',
