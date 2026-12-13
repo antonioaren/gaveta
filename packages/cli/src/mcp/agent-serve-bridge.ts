@@ -53,6 +53,14 @@ export function isLoopbackServeUrl(raw: string): boolean {
   return false;
 }
 
+function stripTrailingSlashes(url: string): string {
+  let end = url.length;
+  while (end > 0 && url.charAt(end - 1) === '/') {
+    end -= 1;
+  }
+  return url.slice(0, end);
+}
+
 export function readAgentServeBridgeEnv(
   env: NodeJS.ProcessEnv,
 ): AgentServeBridgeConfig | undefined {
@@ -64,7 +72,7 @@ export function readAgentServeBridgeEnv(
   if (typeof token !== 'string' || token.length === 0) {
     return undefined;
   }
-  const baseUrl = rawUrl.trim().replace(/\/+$/u, '');
+  const baseUrl = stripTrailingSlashes(rawUrl.trim());
   if (!isLoopbackServeUrl(baseUrl)) {
     return undefined;
   }
