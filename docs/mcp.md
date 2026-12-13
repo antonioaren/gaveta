@@ -17,6 +17,36 @@ Pass **`vault`** in tool arguments or set **`GAVETA_VAULT`**. Use **`lang`** (`e
 - **stdout** — MCP protocol only  
 - **stderr** — logs and diagnostics  
 
+## Agent session log
+
+Each `gaveta mcp` stdio process writes one JSON line per MCP **tool** call to **`<vault>/.gaveta/agent-log.jsonl`**. Lines identify which tools ran and which note references they used; they never include note HTML, bodies, search query text, or serve tokens.
+
+| Field | Meaning |
+| --- | --- |
+| `ts` | ISO-8601 timestamp |
+| `sessionId` | UUID for this MCP server process |
+| `clientName` / `clientVersion` | MCP client `clientInfo` after `initialize` (when reported) |
+| `tool` | MCP tool name (for example `read`, `todo_add`) |
+| `refs` | Note-related refs derived from tool arguments (titles, ids, paths) |
+| `op` | `read` or `write` |
+| `ok` | Whether the tool exited successfully |
+
+Configure in **`.gaveta/config.json`**:
+
+```json
+{
+  "agentLog": {
+    "enabled": true,
+    "maxBytes": 5242880
+  }
+}
+```
+
+- **`agentLog.enabled`** defaults to `true` when omitted. Set `false` to disable the log.
+- **`agentLog.maxBytes`** defaults to 5 MiB. When the active file exceeds this size after an append, it is renamed to **`agent-log.1.jsonl`** and a new active file is started.
+
+Logging failures do not affect MCP tool results.
+
 ## Resources
 
 Notes are also exposed as MCP **resources** (not only CLI-mirror tools).

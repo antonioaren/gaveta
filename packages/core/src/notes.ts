@@ -23,7 +23,7 @@ import {
 import { getActiveLocale, isLocale, type Locale } from '@gaveta/i18n';
 import { replaceEmbedsWithLinks } from './links/embeds.ts';
 import { escapeAttr, escapeText, inspectVaultPath, relativeNoteHref } from './links/path.ts';
-import { GavetaRefError, notesForId, resolveRef } from './links/ref.ts';
+import { GavetaRefError, notesForId, resolveRef, splitRefAnchor } from './links/ref.ts';
 import { resolveNoteLinks } from './links/rewrite.ts';
 import {
   promotePendingLinks,
@@ -182,6 +182,7 @@ export type ReadNoteResult = {
   readonly title: string;
   readonly type: NoteType | null;
   readonly hash: string;
+  readonly section?: string;
 } & (
   | { readonly as: 'html'; readonly html: string }
   | { readonly as: 'text'; readonly text: string }
@@ -307,8 +308,9 @@ export async function createNote(options: unknown): Promise<CreateNoteResult> {
 
 export async function readNote(options: unknown): Promise<ReadNoteResult> {
   const input = readRead(options);
+  const { noteRef, sectionId } = splitRefAnchor(input.ref);
   return withSession(input.vaultRoot, async (session) => {
-    const resolved = resolveRef(session.index, input.ref);
+    const resolved = resolveRef(session.index, noteRef);
     const html = await readVaultText(session.root, resolved.path);
     const parsed = parseNote(html);
     if (!parsed.ok || parsed.note === null) {
@@ -320,7 +322,31 @@ export async function readNote(options: unknown): Promise<ReadNoteResult> {
       title: parsed.note.title ?? parsed.note.metadata.title ?? resolved.title,
       type: parsed.note.type,
       hash: noteContentHash(html),
+      ...(sectionId === null ? {} : { section: sectionId }),
     };
+    if (sectionId !== null) {
+      const hit = findNoteSection(parsed.note.sections, sectionId);
+      if (hit === null) {
+        throw new GavetaError('E_SECTION_NOT_FOUND');
+      }
+      if (input.as === 'html') {
+        const fragment = sectionOuterHtml(html, sectionId);
+        return {
+          ...base,
+          as: 'html',
+          html: replaceEmbedsWithLinks(
+            fragment,
+            resolved.path,
+            session.index,
+            input.locale ?? getActiveLocale(),
+          ),
+        };
+      }
+      if (input.as === 'text') {
+        return { ...base, as: 'text', text: hit.plainText };
+      }
+      return { ...base, as: 'outline', outline: scopeOutlineToSection(parsed.note, hit) };
+    }
     if (input.as === 'html') {
       return {
         ...base,
@@ -1340,6 +1366,68 @@ function toWarning(diagnostic: DiagnosticLike): NoteWarning | null {
     }
   }
   return { code: diagnostic.code, params };
+}
+
+function findNoteSection(sections: readonly NoteSection[], id: string): NoteSection | null {
+  for (const section of sections) {
+    if (section.id === id) {
+      return section;
+    }
+    const nested = findNoteSection(section.children, id);
+    if (nested !== null) {
+      return nested;
+    }
+  }
+  return null;
+}
+
+function sectionOuterHtml(html: string, sectionId: string): string {
+  const article = primaryArticle(html);
+  if (article === null) {
+    throw new GavetaError('E_SECTION_NOT_FOUND');
+  }
+  const matches = collectElements(
+    article,
+    (element) => elementName(element) === 'section' && attr(element, 'id') === sectionId,
+  );
+  if (matches.length === 0) {
+    throw new GavetaError('E_SECTION_NOT_FOUND');
+  }
+  if (matches.length > 1) {
+    throw new GavetaError('E_HTML_INVALID');
+  }
+  const target = matches[0];
+  if (target === undefined) {
+    throw new GavetaError('E_SECTION_NOT_FOUND');
+  }
+  const spans = elementSpans(target);
+  if (spans === null) {
+    throw new GavetaError('E_HTML_INVALID');
+  }
+  return html.slice(spans.startTag.startOffset, spans.endTag.endOffset);
+}
+
+function descendantSectionIds(section: NoteSection): Set<string> {
+  const ids = new Set<string>();
+  const walk = (node: NoteSection): void => {
+    if (node.id !== null) {
+      ids.add(node.id);
+    }
+    for (const child of node.children) {
+      walk(child);
+    }
+  };
+  walk(section);
+  return ids;
+}
+
+function scopeOutlineToSection(note: NoteModel, section: NoteSection): NoteOutline {
+  const ids = descendantSectionIds(section);
+  return {
+    sections: [toOutlineSection(section)],
+    tasks: note.tasks.filter((task) => task.sectionId !== null && ids.has(task.sectionId)),
+    links: note.links.filter((link) => link.sectionId !== null && ids.has(link.sectionId)),
+  };
 }
 
 function toOutline(note: NoteModel): NoteOutline {

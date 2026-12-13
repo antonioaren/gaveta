@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Vitrina — exploración del código</title>
+    <meta name="gaveta:id" content="01M5HGV8800000000000000106" />
+    <meta name="gaveta:type" content="doc" />
+    <meta name="gaveta:tags" content="vitrina, workflow, exploracion" />
+    <meta name="gaveta:created" content="2026-10-22T12:00:00Z" />
+    <meta name="gaveta:updated" content="2026-10-22T12:00:00Z" />
+    <link rel="stylesheet" href=".gaveta/theme.css" />
+  </head>
+  <body>
+    <article>
+      <header class="note-header">
+        <span class="note-type">Documento</span>
+        <h1>Exploración: plantillas de workflow</h1>
+        <p class="note-meta">Plantilla <code>workflow/codebase-exploration.es.html</code></p>
+      </header>
+      <section id="preguntas">
+        <h2>Preguntas de investigación</h2>
+        <ul>
+          <li>¿Dónde se instalan las plantillas por tipo hoy?</li>
+        </ul>
+      </section>
+      <section id="ubicaciones">
+        <h2>Ubicaciones clave</h2>
+        <ul>
+          <li><code>packages/core/src/vault/templates.ts</code> — plantillas por tipo.</li>
+          <li><code>packages/core/src/vault/init.ts</code> — <code>gaveta init</code>.</li>
+        </ul>
+      </section>
+      <section id="hallazgos">
+        <h2>Hallazgos</h2>
+        <p>
+          Las plantillas por tipo no pasan por <code>upgradeVaultAssets</code>; solo se crean si
+          faltan.
+        </p>
+      </section>
+      <section id="seguimiento">
+        <h2>Seguimiento</h2>
+        <ul>
+          <li>
+            Abrir
+            <a href="vitrina-workflow-plan.html" data-g-to="01M5HGV8800000000000000104"
+              >plan de implementación</a
+            >
+            cuando la exploración esté completa.
+          </li>
+        </ul>
+      </section>
+    </article>
+  </body>
+</html>
