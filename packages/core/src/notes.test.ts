@@ -372,6 +372,52 @@ describe('readNote', () => {
       expect(outline.outline.links).toEqual([]);
     });
   });
+
+  it('scopes html, text, and outline to a section when the ref includes #section-id', async () => {
+    await withTemp(async (parent) => {
+      const root = await makeVault(parent);
+      await writeFile(join(root, 'fija.html'), FIXED);
+      const file = await readVaultText(root, 'fija.html');
+      const full = await readNote({ vaultRoot: root, ref: 'fija.html', as: 'outline' });
+      const scoped = await readNote({ vaultRoot: root, ref: 'fija.html#edit', as: 'outline' });
+      if (full.as !== 'outline' || scoped.as !== 'outline') {
+        return;
+      }
+      expect(full.outline.sections.map((section) => section.id)).toEqual(['keep', 'edit']);
+      expect(scoped.section).toBe('edit');
+      expect(scoped.outline.sections).toHaveLength(1);
+      expect(scoped.outline.sections[0]?.id).toBe('edit');
+      expect(scoped.outline.sections[0]?.children).toEqual([]);
+      expect(scoped.hash).toBe(noteContentHash(file));
+
+      const html = await readNote({ vaultRoot: root, ref: 'Fija#edit', as: 'html' });
+      if (html.as !== 'html') {
+        return;
+      }
+      expect(html.section).toBe('edit');
+      expect(html.html).toContain('<section id="edit">');
+      expect(html.html).not.toContain('id="keep"');
+      expect(html.hash).toBe(noteContentHash(file));
+
+      const text = await readNote({ vaultRoot: root, ref: 'fija.html#edit', as: 'text' });
+      if (text.as !== 'text') {
+        return;
+      }
+      expect(text.text).toContain('viejo');
+      expect(text.text).not.toContain('igual');
+    });
+  });
+
+  it('returns E_SECTION_NOT_FOUND when the anchor section is missing', async () => {
+    await withTemp(async (parent) => {
+      const root = await makeVault(parent);
+      await writeFile(join(root, 'fija.html'), FIXED);
+      await expectCode(
+        () => readNote({ vaultRoot: root, ref: 'fija.html#ausente', as: 'html' }),
+        'E_SECTION_NOT_FOUND',
+      );
+    });
+  });
 });
 
 describe('editNote', () => {

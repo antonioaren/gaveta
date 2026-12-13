@@ -33,7 +33,7 @@ Global flags (all commands): **`--vault`**, **`--lang en|es`**, **`--strict-rel`
 | Command | Summary |
 | --- | --- |
 | **`new <title>`** | Create note; **`--type`**, **`--from -`**, **`--if-match`** |
-| **`read <ref>`** | **`--as html|text|outline`**; returns content hash for writes |
+| **`read <ref>`** | **`--as html|text|outline`**; optional **`#section-id`** on `<ref>` (e.g. `gaveta read "my-note#intro" --as outline`); returns content hash for writes |
 | **`edit <ref>`** | Section edits, append/replace; **`--if-match`** |
 | **`validate [ref]`** | One note, **`--all`**, or stdin HTML |
 
