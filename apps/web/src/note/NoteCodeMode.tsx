@@ -17,6 +17,7 @@ export interface NoteCodeModeProps {
   readonly noteRef: string;
   readonly noteId: string;
   readonly path: string;
+  readonly scrollSectionId: string | null;
   readonly onSaved: (hash: string) => void;
   readonly onExit: () => void;
 }
@@ -25,6 +26,7 @@ export function NoteCodeMode({
   noteRef,
   noteId,
   path,
+  scrollSectionId,
   onSaved,
   onExit,
 }: NoteCodeModeProps): ReactElement {
@@ -233,6 +235,7 @@ export function NoteCodeMode({
           key={`${noteRef}-${String(editorEpoch)}`}
           initialValue={html}
           notePath={path}
+          scrollToSectionId={scrollSectionId}
           onChange={handleChange}
           onSaveRequest={() => {
             handleSave();

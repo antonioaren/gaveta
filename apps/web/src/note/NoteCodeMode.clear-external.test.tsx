@@ -65,6 +65,7 @@ describe('NoteCodeMode external revision', () => {
         noteRef="nota"
         noteId="01NOTE"
         path="nota.html"
+        scrollSectionId={null}
         onExit={vi.fn()}
         onSaved={vi.fn()}
       />,
@@ -88,6 +89,7 @@ describe('NoteCodeMode external revision', () => {
         noteRef="nota"
         noteId="01NOTE"
         path="nota.html"
+        scrollSectionId={null}
         onExit={vi.fn()}
         onSaved={vi.fn()}
       />,
