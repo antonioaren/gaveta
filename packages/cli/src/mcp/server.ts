@@ -5,7 +5,16 @@ import { invokeMcpTool } from './invoke.ts';
 import { buildMcpInputSchema } from './schema.ts';
 import { registerGavetaMcpResources } from './resources.ts';
 import { listMcpToolDefinitions } from './tool-definitions.ts';
+import { appendMcpResourceLinks } from './enrich-response.ts';
 import { cliVersion } from '../commands/version.ts';
+
+function readMcpVaultArg(args: unknown): string | undefined {
+  if (typeof args !== 'object' || args === null || Array.isArray(args)) {
+    return undefined;
+  }
+  const vault = (args as Record<string, unknown>).vault;
+  return typeof vault === 'string' && vault.length > 0 ? vault : undefined;
+}
 
 function logStderr(message: string): void {
   process.stderr.write(`${message}\n`);
@@ -45,8 +54,22 @@ export function createMcpServer(
           logStderr(result.stderr.trimEnd());
         }
         const text = result.stdout.length > 0 ? result.stdout : result.stderr;
+        const mcpCtx = {
+          cwd: process.cwd(),
+          env: process.env,
+        };
+        const resourceLinks =
+          result.exitCode === 0 && result.stdout.length > 0
+            ? await appendMcpResourceLinks(
+                tool.name,
+                result.exitCode,
+                result.stdout,
+                mcpCtx,
+                readMcpVaultArg(args),
+              )
+            : [];
         return {
-          content: [{ type: 'text', text }],
+          content: [{ type: 'text', text }, ...resourceLinks],
           isError: result.exitCode !== 0,
         };
       },
