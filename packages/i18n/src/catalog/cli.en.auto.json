@@ -182,6 +182,7 @@
   "cli.mcp.resource.templateNote": "Vault note metadata (id, title, type, tags, hash, path).",
   "cli.mcp.resource.templateOutline": "Vault note outline (sections, tasks, links) plus metadata.",
   "cli.mcp.resource.noteDescription": "Note: {title}",
+  "cli.mcp.resource.invalidListCursor": "Invalid resources/list cursor.",
   "cli.help.usageRoot": "Usage: gaveta [options] [command]",
   "cli.help.tagline": "Local knowledge base. gv is an alias for this binary.",
   "cli.help.options": "Options:",

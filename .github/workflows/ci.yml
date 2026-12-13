@@ -75,7 +75,7 @@ jobs:
       - run: pnpm test:nfr
 
   e2e:
-    name: e2e
+    name: e2e (${{ matrix.os }})
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -83,10 +83,10 @@ jobs:
         include:
           # ubuntu-latest is 26.04; Playwright 1.55.x has no chromium build for it yet.
           - os: ubuntu-latest
-            runs-on: ubuntu-24.04
+            runner: ubuntu-24.04
           - os: macos-latest
-            runs-on: macos-latest
-    runs-on: ${{ matrix.runs-on }}
+            runner: macos-latest
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup

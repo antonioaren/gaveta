@@ -182,6 +182,7 @@
   "cli.mcp.resource.templateNote": "Metadatos de nota del vault (id, título, tipo, etiquetas, hash, ruta).",
   "cli.mcp.resource.templateOutline": "Esquema de la nota (secciones, tareas, enlaces) más metadatos.",
   "cli.mcp.resource.noteDescription": "Nota: {title}",
+  "cli.mcp.resource.invalidListCursor": "Cursor de resources/list no válido.",
   "cli.help.usageRoot": "Uso: gaveta [opciones] [comando]",
   "cli.help.tagline": "Base de conocimiento local. gv es un alias de este binario.",
   "cli.help.options": "Opciones:",

@@ -30,7 +30,7 @@ Notes are also exposed as MCP **resources** (not only CLI-mirror tools).
 
 Successful reads and failures both return **JSON text** (`application/json`) using the usual CLI envelope (`ok`, `schemaVersion`, `command` = `mcp.resource`, `data` or `error`).
 
-**Listing:** `resources/list` enumerates indexed notes from the vault (up to 500 per response; a `nextCursor` is set when more notes exist). Resource templates are advertised via `resources/templates/list`.
+**Listing:** `resources/list` pages through indexed notes (500 per page). Pass `cursor` from the previous response to fetch the next page until `nextCursor` is omitted. Resource templates are advertised via `resources/templates/list`.
 
 URI builders used by the server live in `packages/cli/src/mcp/resources.ts` (`buildGavetaNoteUri`, `parseGavetaNoteUri`) for reuse in later MCP work.
 
