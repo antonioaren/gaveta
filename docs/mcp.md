@@ -17,6 +17,23 @@ Pass **`vault`** in tool arguments or set **`GAVETA_VAULT`**. Use **`lang`** (`e
 - **stdout** — MCP protocol only  
 - **stderr** — logs and diagnostics  
 
+## Resources
+
+Notes are also exposed as MCP **resources** (not only CLI-mirror tools).
+
+| URI template | Content |
+| --- | --- |
+| `gaveta://note/{noteId}` | JSON metadata for the note: `id`, `title`, `type`, `tags`, `hash`, and vault-relative `path`. The `hash` matches **`gaveta read <id> --json`**. |
+| `gaveta://note/{noteId}/outline` | Same metadata plus an `outline` object (sections, tasks, links), as in **`gaveta read <id> --as outline --json`**. |
+
+`{noteId}` is the note’s Crockford **ULID** (`gaveta:id` meta). Only ids are accepted in resource URIs (not paths or titles), so reads stay inside the resolved vault (`GAVETA_VAULT` or vault discovery from the server cwd).
+
+Successful reads and failures both return **JSON text** (`application/json`) using the usual CLI envelope (`ok`, `schemaVersion`, `command` = `mcp.resource`, `data` or `error`).
+
+**Listing:** `resources/list` pages through indexed notes (500 per page). Pass `cursor` from the previous response to fetch the next page until `nextCursor` is omitted. Resource templates are advertised via `resources/templates/list`.
+
+URI builders used by the server live in `packages/cli/src/mcp/resources.ts` (`buildGavetaNoteUri`, `parseGavetaNoteUri`) for reuse in later MCP work.
+
 ## CLI parity
 
 Prefer MCP when the agent host supports it; otherwise shell the same commands documented in **`gaveta guide`**. See **[Agent skill](skill.md)**.
