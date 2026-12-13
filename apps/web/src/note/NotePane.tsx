@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useLocation, useParams } from 'react-router-dom';
+import { parseLocationSectionHash } from '../links/gaveta-note-link.ts';
 import type { NoteListItem } from '../api/types.ts';
 import { fetchNoteHtml } from '../api/note-read.ts';
 import { VisualNoteEditor, type VisualNoteEditorHandle } from '../editor/VisualNoteEditor.tsx';
@@ -18,6 +19,7 @@ import { NoteMetaPanel } from './NoteMetaPanel.tsx';
 import { useI18n } from '../i18n/useI18n.ts';
 import { messageFromCaught } from '../i18n/api-error-message.ts';
 import { useRenderBridgeHost } from './useRenderBridgeHost.ts';
+import { CopyGavetaLinkButton } from './CopyGavetaLinkButton.tsx';
 
 interface NotePaneProps {
   readonly notes: readonly NoteListItem[];
@@ -33,6 +35,8 @@ interface EditDraft {
 export function NotePane({ notes, onNoteOp, onExportNote }: NotePaneProps) {
   const { t } = useI18n();
   const { ref: encodedRef } = useParams();
+  const location = useLocation();
+  const sectionId = useMemo(() => parseLocationSectionHash(location.hash), [location.hash]);
   const tabState = useTabs();
   const { openNewNote } = useNewNoteDialog();
   const { tabs, activeTabId } = tabState;
@@ -194,13 +198,16 @@ export function NotePane({ notes, onNoteOp, onExportNote }: NotePaneProps) {
             </div>
           ) : null}
           {showModeButtons ? (
-            <NoteToolbarPrimary
-              loadingEdit={loadingEdit}
-              onEdit={() => {
-                void startEdit();
-              }}
-              onCodeMode={enterCodeMode}
-            />
+            <>
+              <CopyGavetaLinkButton noteId={noteId} noteRef={activeTab.ref} sectionId={sectionId} />
+              <NoteToolbarPrimary
+                loadingEdit={loadingEdit}
+                onEdit={() => {
+                  void startEdit();
+                }}
+                onCodeMode={enterCodeMode}
+              />
+            </>
           ) : null}
           {showModeButtons && opTarget !== null ? (
             <NoteOpsMenuButtons
@@ -243,6 +250,7 @@ export function NotePane({ notes, onNoteOp, onExportNote }: NotePaneProps) {
           noteRef={activeTab.ref}
           noteId={noteId}
           path={activeTab.path}
+          scrollSectionId={sectionId}
           onExit={() => {
             setCodeModeForRef(null);
           }}
@@ -283,6 +291,7 @@ export function NotePane({ notes, onNoteOp, onExportNote }: NotePaneProps) {
               noteId={noteId}
               title={activeTab.title}
               reloadGeneration={reloadKey}
+              scrollSectionId={sectionId}
               onIframeWindow={(window) => {
                 iframeWindowRef.current = window;
               }}
