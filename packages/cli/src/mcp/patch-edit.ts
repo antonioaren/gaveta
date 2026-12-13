@@ -41,6 +41,11 @@ const patchEditSchema = {
     .describe(m('cli.mcp.patchEdit.schemaEdits')),
 };
 
+function readMcpVaultArg(args: Record<string, unknown>): string | undefined {
+  const vault = args.vault;
+  return typeof vault === 'string' && vault.length > 0 ? vault : undefined;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -220,8 +225,7 @@ export function registerPatchEditMcpTool(
         throw error;
       }
       const text = result.stdout.length > 0 ? result.stdout : result.stderr;
-      const vaultArg = recordArgs.vault;
-      const vaultOption = typeof vaultArg === 'string' && vaultArg.length > 0 ? vaultArg : undefined;
+      const vaultOption = readMcpVaultArg(recordArgs);
       const resourceLinks =
         result.exitCode === 0 && result.stdout.length > 0
           ? await appendMcpResourceLinks(
