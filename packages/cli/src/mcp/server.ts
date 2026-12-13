@@ -6,6 +6,7 @@ import { buildMcpInputSchema } from './schema.ts';
 import { registerGavetaMcpResources } from './resources.ts';
 import { listMcpToolDefinitions } from './tool-definitions.ts';
 import { cliVersion } from '../commands/version.ts';
+import { createAgentLogSession, wrapMcpToolInvocation, type AgentLogSession } from './agent-log.ts';
 
 function logStderr(message: string): void {
   process.stderr.write(`${message}\n`);
@@ -14,6 +15,7 @@ function logStderr(message: string): void {
 export interface McpServerOptions {
   readonly cwd?: string;
   readonly env?: NodeJS.ProcessEnv;
+  readonly agentLogSession?: AgentLogSession;
 }
 
 export function createMcpServer(
@@ -24,6 +26,10 @@ export function createMcpServer(
     name: 'gaveta',
     version: cliVersion(),
   });
+  const agentLogSession = options.agentLogSession ?? createAgentLogSession();
+  server.server.oninitialized = () => {
+    agentLogSession.setClientInfo(server.server.getClientVersion());
+  };
   const resourceContext = {
     cwd: options.cwd ?? process.cwd(),
     env: options.env ?? process.env,
@@ -37,10 +43,22 @@ export function createMcpServer(
         inputSchema: buildMcpInputSchema(tool.spec, tool.subcommand),
       },
       async (args) => {
-        const result = await invokeMcpTool(tool, args, {
-          cwd: process.cwd(),
-          env: process.env,
-        });
+        const invokeContext = {
+          cwd: resourceContext.cwd,
+          env: resourceContext.env,
+        };
+        const recordArgs = isRecord(args) ? args : {};
+        const result = await wrapMcpToolInvocation(
+          agentLogSession,
+          tool,
+          recordArgs,
+          invokeContext,
+          () =>
+            invokeMcpTool(tool, args, {
+              cwd: resourceContext.cwd,
+              env: resourceContext.env,
+            }),
+        );
         if (result.stderr.length > 0) {
           logStderr(result.stderr.trimEnd());
         }
@@ -55,8 +73,17 @@ export function createMcpServer(
   return server;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 export async function runMcpStdioServer(registry: readonly CommandSpec[]): Promise<void> {
-  const server = createMcpServer(registry, { cwd: process.cwd(), env: process.env });
+  const agentLogSession = createAgentLogSession();
+  const server = createMcpServer(registry, {
+    cwd: process.cwd(),
+    env: process.env,
+    agentLogSession,
+  });
   const transport = new StdioServerTransport();
   await server.connect(transport);
 }
