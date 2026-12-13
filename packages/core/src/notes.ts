@@ -47,6 +47,7 @@ import { readVaultConfig } from './vault/config.ts';
 import { hasNodeErrorCode } from './vault/node-error.ts';
 import { createVaultFolder } from './ops/folder.ts';
 import { normalizeVaultFolder } from './ops/folder-path.ts';
+import { applyNotePatchEdits, readPatchEditRecord } from './edit/patch.ts';
 import { patchOptionalMeta } from './ops/meta-patch.ts';
 import { readVaultText, resolveInsideVault, writeVaultText } from './vault/paths.ts';
 import {
@@ -466,6 +467,70 @@ export async function editNoteMeta(options: unknown): Promise<EditNoteResult> {
       title: validated.note.title ?? target.title,
       type: validated.note.type,
       section: null,
+      links: savedLinks(resolved.links, resolved.warnings, session.index),
+      warnings: [...session.warnings, ...warningList(resolved.warnings)],
+    };
+  });
+}
+
+export async function patchNote(options: unknown): Promise<EditNoteResult> {
+  const input = readPatchEditRecord(options);
+  const { noteRef, sectionId: refSectionId } = splitRefAnchor(input.ref);
+  return withSession(input.vaultRoot, async (session) => {
+    const target = resolveRef(session.index, noteRef);
+    const original = await readVaultText(session.root, target.path);
+    assertMatch(noteContentHash(original), input.ifMatch);
+    const patched = applyNotePatchEdits(original, input.edits, refSectionId);
+    if (patched === original) {
+      const validated = validateNote(original, validateOptions(session, target.path));
+      const validateGate = gate(asLikes(validated.diagnostics));
+      if (!validateGate.ok) {
+        return failure(session, validateGate);
+      }
+      const note = validated.note;
+      if (note?.id == null || note.type == null) {
+        throw new GavetaError('E_META_MISSING');
+      }
+      return {
+        ok: true,
+        id: note.id,
+        path: target.path,
+        hash: noteContentHash(original),
+        title: note.title ?? target.title,
+        type: note.type,
+        section: refSectionId,
+        links: savedLinks([], [], session.index),
+        warnings: [...session.warnings],
+      };
+    }
+    const resolved = resolveFor(session, patched, target.path);
+    const resolveGate = gate(resolved.errors);
+    if (!resolveGate.ok) {
+      return failure(session, resolveGate);
+    }
+    const validated = validateNote(resolved.html, validateOptions(session, target.path));
+    const validateGate = gate(asLikes(validated.diagnostics));
+    if (!validateGate.ok) {
+      return failure(session, validateGate);
+    }
+    if (validated.note === null) {
+      throw new GavetaError('E_META_MISSING');
+    }
+    if (validated.note.id === null || validated.note.type === null) {
+      throw new GavetaError('E_META_MISSING');
+    }
+    if (resolved.html !== original) {
+      await writeVaultText(session.root, target.path, resolved.html);
+      await session.index.upsert(target.path);
+    }
+    return {
+      ok: true,
+      id: validated.note.id,
+      path: target.path,
+      hash: noteContentHash(resolved.html),
+      title: validated.note.title ?? target.title,
+      type: validated.note.type,
+      section: refSectionId,
       links: savedLinks(resolved.links, resolved.warnings, session.index),
       warnings: [...session.warnings, ...warningList(resolved.warnings)],
     };

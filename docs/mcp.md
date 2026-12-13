@@ -26,7 +26,7 @@ Each `gaveta mcp` stdio process writes one JSON line per MCP **tool** call to **
 | `ts` | ISO-8601 timestamp |
 | `sessionId` | UUID for this MCP server process |
 | `clientName` / `clientVersion` | MCP client `clientInfo` after `initialize` (when reported) |
-| `tool` | MCP tool name (for example `read`, `todo_add`) |
+| `tool` | MCP tool name (for example `read`, `todo_add`, `patch_edit`) |
 | `refs` | Note-related refs derived from tool arguments (titles, ids, paths) |
 | `op` | `read` or `write` |
 | `ok` | Whether the tool exited successfully |
@@ -64,13 +64,18 @@ Successful reads and failures both return **JSON text** (`application/json`) usi
 
 URI builders used by the server live in `packages/cli/src/mcp/resources.ts` (`buildGavetaNoteUri`, `parseGavetaNoteUri`) for reuse in later MCP work.
 
+## `patch_edit`
+
+Partial note edits without resending the full `<article>`. The tool applies an ordered list of `{ section_id?, old_string, new_string }` replacements on the note HTML. Each `old_string` must match **exactly once** in its scope (the section inner HTML when `section_id` or a `ref#section-id` anchor is set, otherwise the full file). `if_match` must be the current `sha256:` content hash from **`read`** or a note resource. On success the JSON envelope includes the new `hash`; on hash mismatch you get `E_CONFLICT`. Failed matches return `E_PATCH_NOT_FOUND` or `E_PATCH_AMBIGUOUS` without writing. Agent session log entries use **`op`: `write`**.
+
 ## Tool results and `resource_link`
 
-Successful **`read`**, **`search`**, **`backlinks`**, and **`links`** tool responses keep the usual **JSON text** block first (same bytes as `gaveta … --json`). The MCP server then appends one **`resource_link`** content block per distinct note ULID returned in that JSON:
+Successful **`read`**, **`search`**, **`backlinks`**, **`links`**, and **`patch_edit`** tool responses keep the usual **JSON text** block first (same bytes as `gaveta … --json`). The MCP server then appends one **`resource_link`** content block per distinct note ULID returned in that JSON:
 
 | Tool | Note ids taken from |
 | --- | --- |
 | `read` | `data.id` |
+| `patch_edit` | `data.id` |
 | `search` | each `data.hits[].id` |
 | `backlinks` | each `data.backlinks[].sourceId` |
 | `links` | each `data.links[].target.id` |

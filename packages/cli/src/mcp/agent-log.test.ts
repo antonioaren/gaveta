@@ -142,6 +142,27 @@ it('never includes note HTML or MCP content in logged lines', async () => {
   });
 });
 
+it('records patch_edit supplemental tools with op write', async () => {
+  await withVault(async (vault) => {
+    await initVault({ cwd: vault });
+    const session = createAgentLogSession();
+    await session.recordNamedToolCall(
+      'patch_edit',
+      ['Note title#body'],
+      'write',
+      { vault, ref: 'Note title#body' },
+      true,
+      { cwd: vault, env: process.env },
+    );
+    const lines = parseLogLines(readFileSync(join(vault, ...AGENT_LOG_PATH.split('/')), 'utf8'));
+    expect(lines).toHaveLength(1);
+    const line = lines[0] as Record<string, unknown>;
+    expect(line.tool).toBe('patch_edit');
+    expect(line.op).toBe('write');
+    expect(line.refs).toEqual(['Note title#body']);
+  });
+});
+
 it('classifies write vs read and skips search query refs', () => {
   const searchTool = findMcpToolDefinition(commands, 'search');
   const editTool = findMcpToolDefinition(commands, 'edit');

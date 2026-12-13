@@ -1,13 +1,14 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import type { CommandSpec } from '../types.ts';
+import { createAgentLogSession, wrapMcpToolInvocation, type AgentLogSession } from './agent-log.ts';
+import { appendMcpResourceLinks } from './enrich-response.ts';
 import { invokeMcpTool } from './invoke.ts';
 import { buildMcpInputSchema } from './schema.ts';
+import { registerPatchEditMcpTool } from './patch-edit.ts';
 import { registerGavetaMcpResources } from './resources.ts';
 import { listMcpToolDefinitions } from './tool-definitions.ts';
-import { appendMcpResourceLinks } from './enrich-response.ts';
 import { cliVersion } from '../commands/version.ts';
-import { createAgentLogSession, wrapMcpToolInvocation, type AgentLogSession } from './agent-log.ts';
 
 function readMcpVaultArg(args: unknown): string | undefined {
   if (typeof args !== 'object' || args === null || Array.isArray(args)) {
@@ -44,6 +45,7 @@ export function createMcpServer(
     env: options.env ?? process.env,
   };
   registerGavetaMcpResources(server, resourceContext);
+  registerPatchEditMcpTool(server, resourceContext, agentLogSession);
   for (const tool of listMcpToolDefinitions(registry)) {
     server.registerTool(
       tool.name,
@@ -72,17 +74,13 @@ export function createMcpServer(
           logStderr(result.stderr.trimEnd());
         }
         const text = result.stdout.length > 0 ? result.stdout : result.stderr;
-        const mcpCtx = {
-          cwd: process.cwd(),
-          env: process.env,
-        };
         const resourceLinks =
           result.exitCode === 0 && result.stdout.length > 0
             ? await appendMcpResourceLinks(
                 tool.name,
                 result.exitCode,
                 result.stdout,
-                mcpCtx,
+                resourceContext,
                 readMcpVaultArg(args),
               )
             : [];

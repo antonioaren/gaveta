@@ -5,7 +5,7 @@ import { buildGavetaNoteUri } from './resources.ts';
 /** Maximum `resource_link` blocks appended to a single tool response (after deduplication). */
 export const MCP_TOOL_RESOURCE_LINK_CAP = 64;
 
-const MCP_RESOURCE_LINK_TOOLS = new Set(['read', 'search', 'backlinks', 'links']);
+const MCP_RESOURCE_LINK_TOOLS = new Set(['read', 'search', 'backlinks', 'links', 'patch_edit']);
 
 export interface NoteRefCandidate {
   readonly id: string;
@@ -36,7 +36,8 @@ export function extractNoteRefsFromSuccessEnvelope(
   }
   const data = envelope.data;
   switch (toolName) {
-    case 'read': {
+    case 'read':
+    case 'patch_edit': {
       const id = readOptionalString(data.id);
       if (id === undefined || !isUlid(id)) {
         return [];

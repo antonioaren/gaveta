@@ -35,6 +35,14 @@ export interface AgentLogSession {
     ok: boolean,
     ctx: AgentLogContext,
   ): Promise<void>;
+  recordNamedToolCall(
+    toolName: string,
+    refs: readonly string[],
+    op: 'read' | 'write',
+    args: Record<string, unknown>,
+    ok: boolean,
+    ctx: AgentLogContext,
+  ): Promise<void>;
 }
 
 export interface AgentLogContext {
@@ -86,32 +94,75 @@ export function createAgentLogSession(): AgentLogSession {
       }
     },
     async recordToolCall(tool, args, ok, ctx) {
-      try {
-        const vaultRoot = await resolveVaultRootForLog(args, ctx);
-        if (vaultRoot === undefined) {
-          return;
-        }
-        const config = await readVaultConfig(vaultRoot);
-        const settings = resolveAgentLogSettings(config);
-        if (!settings.enabled) {
-          return;
-        }
-        const line: AgentLogLine = {
-          ts: new Date().toISOString(),
+      await writeAgentLogLine(
+        {
           sessionId,
+          clientName,
+          clientVersion,
           tool: tool.name,
           refs: collectRefs(tool, args),
           op: operationForTool(tool, args),
           ok,
-          ...(clientName === undefined ? {} : { clientName }),
-          ...(clientVersion === undefined ? {} : { clientVersion }),
-        };
-        await appendAgentLogLine(vaultRoot, line, settings.maxBytes);
-      } catch {
-        // Logging must never break MCP tool calls.
-      }
+        },
+        args,
+        ctx,
+      );
+    },
+    async recordNamedToolCall(toolName, refs, op, args, ok, ctx) {
+      await writeAgentLogLine(
+        {
+          sessionId,
+          clientName,
+          clientVersion,
+          tool: toolName,
+          refs,
+          op,
+          ok,
+        },
+        args,
+        ctx,
+      );
     },
   };
+}
+
+async function writeAgentLogLine(
+  fields: {
+    readonly sessionId: string;
+    readonly clientName: string | undefined;
+    readonly clientVersion: string | undefined;
+    readonly tool: string;
+    readonly refs: readonly string[];
+    readonly op: 'read' | 'write';
+    readonly ok: boolean;
+  },
+  args: Record<string, unknown>,
+  ctx: AgentLogContext,
+): Promise<void> {
+  try {
+    const vaultRoot = await resolveVaultRootForLog(args, ctx);
+    if (vaultRoot === undefined) {
+      return;
+    }
+    const config = await readVaultConfig(vaultRoot);
+    const settings = resolveAgentLogSettings(config);
+    if (!settings.enabled) {
+      return;
+    }
+    const line: AgentLogLine = {
+      ts: new Date().toISOString(),
+      sessionId: fields.sessionId,
+      tool: fields.tool,
+      refs: fields.refs,
+      op: fields.op,
+      ok: fields.ok,
+      ...(fields.clientName === undefined ? {} : { clientName: fields.clientName }),
+      ...(fields.clientVersion === undefined ? {} : { clientVersion: fields.clientVersion }),
+    };
+    await appendAgentLogLine(vaultRoot, line, settings.maxBytes);
+  } catch {
+    // Logging must never break MCP tool calls.
+  }
 }
 
 export function deriveAgentLogMeta(
