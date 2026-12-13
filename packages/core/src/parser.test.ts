@@ -126,6 +126,7 @@ describe('parseNote full document', () => {
       updated: '2026-10-22T12:00:00Z',
       tags: ['producto', 'prd'],
       aliases: ['PRD Gaveta', 'Otro'],
+      status: 'none',
     });
 
     expect(
@@ -463,6 +464,28 @@ describe('parseNote metadata', () => {
         expect.objectContaining({ code: 'E_HTML_INVALID', details: { reason: 'created' } }),
         expect.objectContaining({ code: 'E_HTML_INVALID', details: { reason: 'updated' } }),
       ]),
+    );
+  });
+
+  it('defaults status to none and rejects unknown gaveta:status values', () => {
+    const missing = parseNote(document('<article><h1>T</h1></article>'));
+    expect(missing.note?.metadata.status).toBe('none');
+
+    const active = parseNote(
+      document('<article><h1>T</h1></article>', {
+        extraHead: '<meta name="gaveta:status" content="active">',
+      }),
+    );
+    expect(active.note?.metadata.status).toBe('active');
+
+    const invalid = parseNote(
+      document('<article><h1>T</h1></article>', {
+        extraHead: '<meta name="gaveta:status" content="archived">',
+      }),
+    );
+    expect(invalid.ok).toBe(false);
+    expect(invalid.diagnostics).toContainEqual(
+      expect.objectContaining({ code: 'E_HTML_INVALID', details: { reason: 'status' } }),
     );
   });
 

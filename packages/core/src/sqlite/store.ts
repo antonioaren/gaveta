@@ -4,7 +4,7 @@ import { constants, rmSync } from 'node:fs';
 import { lstat, open, realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { DatabaseSync, type SQLOutputValue, type StatementSync } from 'node:sqlite';
-import { isNoteType, type NoteType } from '../contract.ts';
+import { isNoteStatus, isNoteType, type NoteStatus, type NoteType } from '../contract.ts';
 import { formatDiagnostic, GavetaError, isDiagnosticCode, type DiagnosticCode } from '../errors.ts';
 import { runtimeUnsupportedFromSqlite } from '../runtime.ts';
 import {
@@ -104,6 +104,7 @@ export interface IndexedNote {
   readonly title: string;
   readonly titleFolded: string;
   readonly type: NoteType | null;
+  readonly status: NoteStatus;
   readonly created: string | null;
   readonly updated: string | null;
   readonly tags: readonly string[];
@@ -169,6 +170,7 @@ export interface SearchHit {
 
 export interface SearchOptions {
   readonly type?: NoteType;
+  readonly status?: NoteStatus;
   readonly tag?: string;
   readonly limit?: number;
 }
@@ -404,6 +406,8 @@ export class VaultIndex {
         normalized.query,
         normalized.type,
         normalized.type,
+        normalized.status,
+        normalized.status,
         normalized.tag,
         normalized.tag,
         normalized.limit,
@@ -682,6 +686,7 @@ export class VaultIndex {
       title,
       foldMatchKey(title),
       note.type,
+      note.metadata.status,
       note.metadata.created,
       note.metadata.updated,
       JSON.stringify(note.metadata.tags),
@@ -1204,6 +1209,7 @@ function mapNote(row: NoteRow, aliases: readonly string[]): IndexedNote {
     title: cellText(row, 'title'),
     titleFolded: cellText(row, 'title_folded'),
     type: noteType(cellTextOrNull(row, 'type')),
+    status: noteStatus(cellText(row, 'status')),
     created: cellTextOrNull(row, 'created'),
     updated: cellTextOrNull(row, 'updated'),
     tags: decodeTags(cellText(row, 'tags')),
@@ -1345,12 +1351,22 @@ function isDetailRecord(value: unknown): value is Record<string, string | number
 function normalizeSearch(
   query: string,
   options: SearchOptions | undefined,
-): { query: string; type: string | null; tag: string | null; limit: number } {
+): {
+  query: string;
+  type: string | null;
+  status: string | null;
+  tag: string | null;
+  limit: number;
+} {
   if (typeof query !== 'string' || query.trim().length === 0) {
     throw new GavetaError('E_ARG_INVALID');
   }
   const type = options?.type ?? null;
   if (type !== null && !isNoteType(type)) {
+    throw new GavetaError('E_ARG_INVALID');
+  }
+  const status = options?.status ?? null;
+  if (status !== null && !isNoteStatus(status)) {
     throw new GavetaError('E_ARG_INVALID');
   }
   const tag = options?.tag ?? null;
@@ -1361,7 +1377,14 @@ function normalizeSearch(
   if (!Number.isInteger(limit) || limit < 1 || limit > SEARCH_MAX_LIMIT) {
     throw new GavetaError('E_ARG_INVALID');
   }
-  return { query: query.trim(), type, tag, limit };
+  return { query: query.trim(), type, status, tag, limit };
+}
+
+function noteStatus(value: string): NoteStatus {
+  if (!isNoteStatus(value)) {
+    throw new GavetaError('E_INDEX_CORRUPT');
+  }
+  return value;
 }
 
 function sqliteErrcode(error: unknown): number | undefined {

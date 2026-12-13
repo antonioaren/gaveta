@@ -113,6 +113,7 @@ function indexedFromHtml(
     title,
     titleFolded: foldMatchKey(title),
     type: model.type,
+    status: model.metadata.status,
     created: model.metadata.created,
     updated: model.metadata.updated,
     tags: model.metadata.tags,

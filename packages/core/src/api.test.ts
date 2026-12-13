@@ -63,7 +63,7 @@ it('exports vault I/O and the shared slug helper from the package entry', () => 
   expect(GavetaError.prototype).toBeInstanceOf(Error);
   expect(typeof openVaultIndex).toBe('function');
   expect(typeof foldMatchKey).toBe('function');
-  expect(INDEX_SCHEMA_VERSION).toBe(2);
+  expect(INDEX_SCHEMA_VERSION).toBe(3);
   expect(typeof globalGraph).toBe('function');
   expect(typeof localGraph).toBe('function');
   expect(typeof outgoingLinks).toBe('function');

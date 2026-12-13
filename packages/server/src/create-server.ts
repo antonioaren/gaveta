@@ -55,6 +55,7 @@ import {
   readSearchLimit,
   readSearchQuery,
   readWikilinkCompleteQuery,
+  readSearchStatus,
   readSearchTag,
   readSearchType,
   readTaskListQuery,
@@ -371,13 +372,23 @@ function registerReadRoutes(
     const ref = readOptionalRefQuery(readQueryParam(request, 'ref'));
     const depthParam = readQueryParam(request, 'depth');
     rejectDepthWithoutRef(depthParam, ref);
-    const graphQuery: { type?: string; tag?: string; rel?: string; folder?: string } = {};
+    const graphQuery: {
+      type?: string;
+      status?: string;
+      tag?: string;
+      rel?: string;
+      folder?: string;
+    } = {};
     const graphType = readQueryParam(request, 'type');
+    const graphStatus = readQueryParam(request, 'status');
     const graphTag = readQueryParam(request, 'tag');
     const graphRel = readQueryParam(request, 'rel');
     const graphFolder = readQueryParam(request, 'folder');
     if (graphType !== undefined) {
       graphQuery.type = graphType;
+    }
+    if (graphStatus !== undefined) {
+      graphQuery.status = graphStatus;
     }
     if (graphTag !== undefined) {
       graphQuery.tag = graphTag;
@@ -404,12 +415,13 @@ function registerReadRoutes(
   app.get('/api/search', async (request, reply) => {
     const query = readSearchQuery(readQueryParam(request, 'q'));
     const type = readSearchType(readQueryParam(request, 'type'));
+    const status = readSearchStatus(readQueryParam(request, 'status'));
     const tag = readSearchTag(readQueryParam(request, 'tag'));
     const limit = readSearchLimit(readQueryParam(request, 'limit'));
-    const search = toSearchOptions(type, tag, limit);
+    const search = toSearchOptions(type, status, tag, limit);
     const { result, warnings } = await vaultSession.withIndex((index) => {
       const hits = index.search(quoteFtsQuery(query), search).map(presentHit);
-      return Promise.resolve({ query, type, tag, limit, hits });
+      return Promise.resolve({ query, type, status, tag, limit, hits });
     });
     return reply.send(apiSuccess(result, warnings));
   });

@@ -8,6 +8,7 @@ import {
   type IndexedNote,
   type ListedTask,
   type NoteOutline,
+  type NoteStatus,
   type NoteType,
   type OutgoingLink,
   type ReadNoteResult,
@@ -21,6 +22,7 @@ export interface NoteListItem {
   readonly path: string;
   readonly title: string;
   readonly type: NoteType | null;
+  readonly status: NoteStatus;
   readonly tags: readonly string[];
   readonly aliases: readonly string[];
 }
@@ -136,6 +138,7 @@ export function presentNoteList(notes: readonly IndexedNote[]): readonly NoteLis
       path: note.path,
       title: note.title,
       type: note.type,
+      status: note.status,
       tags: [...note.tags],
       aliases: [...note.aliases],
     }))

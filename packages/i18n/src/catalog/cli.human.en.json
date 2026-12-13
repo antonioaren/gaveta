@@ -58,6 +58,7 @@
   "cli.human.meta.list_duplicates": "The {label} list has duplicates.",
   "cli.human.meta.missing_valid": "Missing valid {label}.",
   "cli.human.meta.not_saved_warnings": "The note was not saved because of validator warnings.\n",
+  "cli.human.meta.read_line": "{path} · status {status}",
   "cli.human.meta.updated": "Metadata updated in {path}\n{hash}\n",
   "cli.human.migration.failure_line": "- {sourceMd} → {target}: {code} — {reason}",
   "cli.human.migration.conflict_line": "- {path}: {code} — {reason} ({detail})",
