@@ -12,6 +12,7 @@ import {
 import type { Implementation } from '@modelcontextprotocol/sdk/types.js';
 import type { CommandSpec, CommandSubSpec } from '../types.ts';
 import { mcpArgKey } from './arg-keys.ts';
+import type { AgentServeBridge } from './agent-serve-bridge.ts';
 import { invokeMcpTool } from './invoke.ts';
 import type { McpToolDefinition } from './tool-definitions.ts';
 
@@ -292,14 +293,36 @@ export function wrapMcpToolInvocation(
   args: Record<string, unknown>,
   ctx: AgentLogContext,
   invoke: () => Promise<McpToolHandlerResult>,
+  serveBridge?: AgentServeBridge,
 ): Promise<McpToolHandlerResult> {
   return invoke()
     .then(async (result) => {
-      await session.recordToolCall(tool, args, result.exitCode === 0, ctx);
+      const ok = result.exitCode === 0;
+      await session.recordToolCall(tool, args, ok, ctx);
+      await notifyServeBridge(serveBridge, tool, args, ok);
       return result;
     })
     .catch(async (error: unknown) => {
       await session.recordToolCall(tool, args, false, ctx);
+      await notifyServeBridge(serveBridge, tool, args, false);
       throw error;
     });
+}
+
+async function notifyServeBridge(
+  serveBridge: AgentServeBridge | undefined,
+  tool: McpToolDefinition,
+  args: Record<string, unknown>,
+  ok: boolean,
+): Promise<void> {
+  if (serveBridge === undefined) {
+    return;
+  }
+  const meta = deriveAgentLogMeta(tool, args);
+  await serveBridge.notifyToolCall({
+    tool: tool.name,
+    op: meta.op,
+    refs: meta.refs,
+    ok,
+  });
 }

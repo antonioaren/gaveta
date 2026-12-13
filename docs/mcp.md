@@ -47,6 +47,32 @@ Configure in **`.gaveta/config.json`**:
 
 Logging failures do not affect MCP tool results.
 
+## Live app bridge (`gaveta serve`)
+
+When **`gaveta serve`** is running and the MCP process has **`GAVETA_SERVE_URL`** and **`GAVETA_SERVE_TOKEN`** set, the MCP server notifies the local API about agent activity. The web app (and any authenticated WebSocket client) can show which agent is connected and which tools it runs.
+
+| Variable | Meaning |
+| --- | --- |
+| `GAVETA_SERVE_URL` | Base URL of the running server (must be **`http://127.0.0.1:…`**, **`http://localhost:…`**, or **`http://[::1]:…`** only) |
+| `GAVETA_SERVE_TOKEN` | Same value as the serve session token (`x-gaveta-token` / `?token=` from the printed URL) |
+
+While MCP is connected, the bridge sends:
+
+- **`POST /api/agent/session`** on connect and periodically as a heartbeat (`sessionId`, optional `clientName` from MCP `clientInfo`)
+- **`DELETE /api/agent/session`** when the MCP process shuts down
+- **`POST /api/agent/tool`** after each MCP tool call with `{ sessionId, tool, op, refs, ok }` (same metadata as the agent log — no note bodies)
+
+The serve process broadcasts WebSocket events **`agent:connected`**, **`agent:tool`**, and **`agent:disconnected`**. Sessions expire when heartbeats stop (default 60s). Bridge or network failures are ignored; MCP tools behave the same with or without serve.
+
+Example MCP host env (Claude Desktop, Cursor, etc.):
+
+```json
+{
+  "GAVETA_SERVE_URL": "http://127.0.0.1:3847",
+  "GAVETA_SERVE_TOKEN": "<token from gaveta serve>"
+}
+```
+
 ## Resources
 
 Notes are also exposed as MCP **resources** (not only CLI-mirror tools).

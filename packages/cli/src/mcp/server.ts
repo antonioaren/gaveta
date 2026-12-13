@@ -2,6 +2,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import type { CommandSpec } from '../types.ts';
 import { createAgentLogSession, wrapMcpToolInvocation, type AgentLogSession } from './agent-log.ts';
+import { createAgentServeBridge, type AgentServeBridge } from './agent-serve-bridge.ts';
 import { appendMcpResourceLinks } from './enrich-response.ts';
 import { invokeMcpTool } from './invoke.ts';
 import { buildMcpInputSchema } from './schema.ts';
@@ -26,6 +27,7 @@ export interface McpServerOptions {
   readonly cwd?: string;
   readonly env?: NodeJS.ProcessEnv;
   readonly agentLogSession?: AgentLogSession;
+  readonly agentServeBridge?: AgentServeBridge;
 }
 
 export function createMcpServer(
@@ -37,15 +39,20 @@ export function createMcpServer(
     version: cliVersion(),
   });
   const agentLogSession = options.agentLogSession ?? createAgentLogSession();
+  const agentServeBridge =
+    options.agentServeBridge ?? createAgentServeBridge(agentLogSession, options.env ?? process.env);
   server.server.oninitialized = () => {
-    agentLogSession.setClientInfo(server.server.getClientVersion());
+    const clientInfo = server.server.getClientVersion();
+    agentLogSession.setClientInfo(clientInfo);
+    agentServeBridge.onClientInfo(clientInfo);
+    void agentServeBridge.start();
   };
   const resourceContext = {
     cwd: options.cwd ?? process.cwd(),
     env: options.env ?? process.env,
   };
   registerGavetaMcpResources(server, resourceContext);
-  registerPatchEditMcpTool(server, resourceContext, agentLogSession);
+  registerPatchEditMcpTool(server, resourceContext, agentLogSession, agentServeBridge);
   for (const tool of listMcpToolDefinitions(registry)) {
     server.registerTool(
       tool.name,
@@ -69,6 +76,7 @@ export function createMcpServer(
               cwd: resourceContext.cwd,
               env: resourceContext.env,
             }),
+          agentServeBridge,
         );
         if (result.stderr.length > 0) {
           logStderr(result.stderr.trimEnd());
@@ -100,11 +108,27 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 export async function runMcpStdioServer(registry: readonly CommandSpec[]): Promise<void> {
   const agentLogSession = createAgentLogSession();
+  const agentServeBridge = createAgentServeBridge(agentLogSession, process.env);
+  let bridgeStopped = false;
+  const stopBridge = (): void => {
+    if (bridgeStopped) {
+      return;
+    }
+    bridgeStopped = true;
+    void agentServeBridge.stop();
+  };
+  process.once('SIGINT', stopBridge);
+  process.once('SIGTERM', stopBridge);
   const server = createMcpServer(registry, {
     cwd: process.cwd(),
     env: process.env,
     agentLogSession,
+    agentServeBridge,
   });
   const transport = new StdioServerTransport();
-  await server.connect(transport);
+  try {
+    await server.connect(transport);
+  } finally {
+    stopBridge();
+  }
 }

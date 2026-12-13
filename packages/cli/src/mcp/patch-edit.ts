@@ -18,6 +18,7 @@ import { renderFailure, renderSuccess, type JsonErrorBody, type JsonWarning } fr
 import { CliFailure } from '../failure.ts';
 import { hm, localizeDetails, m } from '../messages.ts';
 import type { AgentLogContext, AgentLogSession } from './agent-log.ts';
+import type { AgentServeBridge } from './agent-serve-bridge.ts';
 import { appendMcpResourceLinks } from './enrich-response.ts';
 import type { McpResourceContext } from './resources.ts';
 import type { McpInvokeResult } from './invoke.ts';
@@ -192,6 +193,7 @@ export function registerPatchEditMcpTool(
   server: McpServer,
   ctx: McpResourceContext,
   agentLogSession: AgentLogSession,
+  agentServeBridge?: AgentServeBridge,
 ): void {
   server.registerTool(
     MCP_PATCH_EDIT_TOOL,
@@ -203,25 +205,39 @@ export function registerPatchEditMcpTool(
       const recordArgs = isRecord(args) ? args : {};
       const logCtx: AgentLogContext = { cwd: ctx.cwd, env: ctx.env };
       let result: McpInvokeResult;
+      const refs = patchEditLogRefs(recordArgs);
       try {
         result = await invokePatchEditTool(args, ctx);
+        const ok = result.exitCode === 0;
         await agentLogSession.recordNamedToolCall(
           MCP_PATCH_EDIT_TOOL,
-          patchEditLogRefs(recordArgs),
+          refs,
           'write',
           recordArgs,
-          result.exitCode === 0,
+          ok,
           logCtx,
         );
+        await agentServeBridge?.notifyToolCall({
+          tool: MCP_PATCH_EDIT_TOOL,
+          op: 'write',
+          refs,
+          ok,
+        });
       } catch (error: unknown) {
         await agentLogSession.recordNamedToolCall(
           MCP_PATCH_EDIT_TOOL,
-          patchEditLogRefs(recordArgs),
+          refs,
           'write',
           recordArgs,
           false,
           logCtx,
         );
+        await agentServeBridge?.notifyToolCall({
+          tool: MCP_PATCH_EDIT_TOOL,
+          op: 'write',
+          refs,
+          ok: false,
+        });
         throw error;
       }
       const text = result.stdout.length > 0 ? result.stdout : result.stderr;
