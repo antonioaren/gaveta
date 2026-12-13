@@ -76,7 +76,8 @@ jobs:
 
   e2e:
     name: e2e (${{ matrix.os }})
-    timeout-minutes: 15
+    # macOS Playwright e2e can exceed 14 minutes (see e2e_duration_seconds in job logs).
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:

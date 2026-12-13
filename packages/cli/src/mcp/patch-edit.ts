@@ -17,6 +17,8 @@ import { toCommandWarnings } from '../commands/notes.ts';
 import { renderFailure, renderSuccess, type JsonErrorBody, type JsonWarning } from '../envelope.ts';
 import { CliFailure } from '../failure.ts';
 import { hm, localizeDetails, m } from '../messages.ts';
+import type { AgentLogContext, AgentLogSession } from './agent-log.ts';
+import { appendMcpResourceLinks } from './enrich-response.ts';
 import type { McpResourceContext } from './resources.ts';
 import type { McpInvokeResult } from './invoke.ts';
 
@@ -173,7 +175,19 @@ export async function invokePatchEditTool(
   }
 }
 
-export function registerPatchEditMcpTool(server: McpServer, ctx: McpResourceContext): void {
+function patchEditLogRefs(args: Record<string, unknown>): readonly string[] {
+  const ref = args.ref;
+  if (typeof ref !== 'string' || ref.trim().length === 0) {
+    return [];
+  }
+  return [ref.trim()];
+}
+
+export function registerPatchEditMcpTool(
+  server: McpServer,
+  ctx: McpResourceContext,
+  agentLogSession: AgentLogSession,
+): void {
   server.registerTool(
     MCP_PATCH_EDIT_TOOL,
     {
@@ -181,10 +195,45 @@ export function registerPatchEditMcpTool(server: McpServer, ctx: McpResourceCont
       inputSchema: patchEditSchema,
     },
     async (args) => {
-      const result = await invokePatchEditTool(args, ctx);
+      const recordArgs = isRecord(args) ? args : {};
+      const logCtx: AgentLogContext = { cwd: ctx.cwd, env: ctx.env };
+      let result: McpInvokeResult;
+      try {
+        result = await invokePatchEditTool(args, ctx);
+        await agentLogSession.recordNamedToolCall(
+          MCP_PATCH_EDIT_TOOL,
+          patchEditLogRefs(recordArgs),
+          'write',
+          recordArgs,
+          result.exitCode === 0,
+          logCtx,
+        );
+      } catch (error: unknown) {
+        await agentLogSession.recordNamedToolCall(
+          MCP_PATCH_EDIT_TOOL,
+          patchEditLogRefs(recordArgs),
+          'write',
+          recordArgs,
+          false,
+          logCtx,
+        );
+        throw error;
+      }
       const text = result.stdout.length > 0 ? result.stdout : result.stderr;
+      const vaultArg = recordArgs.vault;
+      const vaultOption = typeof vaultArg === 'string' && vaultArg.length > 0 ? vaultArg : undefined;
+      const resourceLinks =
+        result.exitCode === 0 && result.stdout.length > 0
+          ? await appendMcpResourceLinks(
+              MCP_PATCH_EDIT_TOOL,
+              result.exitCode,
+              result.stdout,
+              ctx,
+              vaultOption,
+            )
+          : [];
       return {
-        content: [{ type: 'text', text }],
+        content: [{ type: 'text', text }, ...resourceLinks],
         isError: result.exitCode !== 0,
       };
     },
