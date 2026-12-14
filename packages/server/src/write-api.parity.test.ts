@@ -3,8 +3,12 @@ import { cpSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { ABSENT_NOTE_HASH, noteContentHash, readVaultText } from '@gaveta/core';
 import { expect, it } from 'vitest';
-import { GAVETA_TOKEN_HEADER, createGavetaServer } from './index.ts';
-import { requestLocal } from './http-test.ts';
+import {
+  GAVETA_SERVE_DEFAULT_PORT,
+  GAVETA_SERVE_HOST,
+  GAVETA_TOKEN_HEADER,
+  createGavetaServer,
+} from './index.ts';
 import { stripVolatileNoteHtml } from './parity-html.ts';
 import {
   MENTION_PARITY_SOURCE_PATH,
@@ -18,35 +22,44 @@ const STABLE_NOW = '2026-10-22T12:00:00Z';
 
 const REPO_ROOT = join(import.meta.dirname, '..', '..');
 
-function authHeaders(token: string, port: number): Record<string, string> {
+type ParityServer = ReturnType<typeof createGavetaServer>;
+
+function authHeaders(token: string): Record<string, string> {
   return {
     [GAVETA_TOKEN_HEADER]: token,
-    host: `127.0.0.1:${String(port)}`,
+    host: `${GAVETA_SERVE_HOST}:${String(GAVETA_SERVE_DEFAULT_PORT)}`,
   };
 }
 
-function postJson(
-  port: number,
+async function postJson(
+  server: ParityServer,
   path: string,
   token: string,
   body: Record<string, unknown>,
-  ifMatch: string,
-): Promise<{ status: number; body: string }> {
-  return requestLocal(
-    port,
-    path,
-    { ...authHeaders(token, port), 'if-match': ifMatch },
-    'POST',
-    JSON.stringify(body),
-  );
+  ifMatch?: string,
+): Promise<{ statusCode: number; body: string }> {
+  const headers: Record<string, string> = {
+    ...authHeaders(token),
+    'content-type': 'application/json',
+  };
+  if (ifMatch !== undefined) {
+    headers['if-match'] = ifMatch;
+  }
+  const response = await server.app.inject({
+    method: 'POST',
+    url: path,
+    headers,
+    payload: JSON.stringify(body),
+  });
+  return { statusCode: response.statusCode, body: response.body };
 }
 
-async function noteHash(port: number, token: string, ref: string): Promise<string> {
-  const response = await requestLocal(
-    port,
-    `/api/read?ref=${encodeURIComponent(ref)}&as=html`,
-    authHeaders(token, port),
-  );
+async function noteHash(server: ParityServer, token: string, ref: string): Promise<string> {
+  const response = await server.app.inject({
+    method: 'GET',
+    url: `/api/read?ref=${encodeURIComponent(ref)}&as=html`,
+    headers: authHeaders(token),
+  });
   const parsed = JSON.parse(response.body) as { ok: boolean; data: { hash: string } };
   return parsed.data.hash;
 }
@@ -87,18 +100,17 @@ it('edit via API matches CLI bytes', async () => {
   await withVaultCopy(async (vaultRoot) => {
     const cliVault = cloneVault(vaultRoot, 'cli-edit');
     const token = 'parity-edit';
-    const server = createGavetaServer({ vaultRoot, port: 0, token });
-    const address = await server.listen();
-    const hash = await noteHash(address.port, token, 'Nota X');
+    const server = createGavetaServer({ vaultRoot, port: GAVETA_SERVE_DEFAULT_PORT, token });
+    const hash = await noteHash(server, token, 'Nota X');
     const snippet = '<p>paridad edit api</p>';
     const api = await postJson(
-      address.port,
+      server,
       '/api/edit',
       token,
       { ref: 'Nota X', mode: 'append', section: 'resumen', html: snippet },
       hash,
     );
-    expect(api.status).toBe(200);
+    expect(api.statusCode).toBe(200);
     gaveta(
       cliVault,
       [
@@ -126,17 +138,16 @@ it('link via API matches CLI bytes', async () => {
   await withVaultCopy(async (vaultRoot) => {
     const cliVault = cloneVault(vaultRoot, 'cli-link');
     const token = 'parity-link';
-    const server = createGavetaServer({ vaultRoot, port: 0, token });
-    const address = await server.listen();
-    const fromHash = await noteHash(address.port, token, 'Formas de enlace');
+    const server = createGavetaServer({ vaultRoot, port: GAVETA_SERVE_DEFAULT_PORT, token });
+    const fromHash = await noteHash(server, token, 'Formas de enlace');
     const api = await postJson(
-      address.port,
+      server,
       '/api/link',
       token,
       { from: 'Formas de enlace', to: 'Destino enlace', rel: 'related' },
       fromHash,
     );
-    expect(api.status).toBe(200);
+    expect(api.statusCode).toBe(200);
     gaveta(cliVault, [
       'link',
       'Formas de enlace',
@@ -158,17 +169,16 @@ it('todo add via API matches CLI bytes', async () => {
   await withVaultCopy(async (vaultRoot) => {
     const cliVault = cloneVault(vaultRoot, 'cli-todo');
     const token = 'parity-todo';
-    const server = createGavetaServer({ vaultRoot, port: 0, token });
-    const address = await server.listen();
-    const hash = await noteHash(address.port, token, 'Nota X');
+    const server = createGavetaServer({ vaultRoot, port: GAVETA_SERVE_DEFAULT_PORT, token });
+    const hash = await noteHash(server, token, 'Nota X');
     const api = await postJson(
-      address.port,
+      server,
       '/api/todo/add',
       token,
       { ref: 'Nota X', text: 'Comprar leche API' },
       hash,
     );
-    expect(api.status).toBe(200);
+    expect(api.statusCode).toBe(200);
     gaveta(cliVault, [
       'todo',
       'add',
@@ -189,17 +199,16 @@ it('mv via API matches CLI bytes', async () => {
   await withVaultCopy(async (vaultRoot) => {
     const cliVault = cloneVault(vaultRoot, 'cli-mv');
     const token = 'parity-mv';
-    const server = createGavetaServer({ vaultRoot, port: 0, token });
-    const address = await server.listen();
-    const hash = await noteHash(address.port, token, 'Destino enlace');
+    const server = createGavetaServer({ vaultRoot, port: GAVETA_SERVE_DEFAULT_PORT, token });
+    const hash = await noteHash(server, token, 'Destino enlace');
     const api = await postJson(
-      address.port,
+      server,
       '/api/mv',
       token,
       { ref: 'Destino enlace', destination: 'movidos/destino-enlace.html' },
       hash,
     );
-    expect(api.status).toBe(200);
+    expect(api.statusCode).toBe(200);
     gaveta(cliVault, [
       'mv',
       'Destino enlace',
@@ -219,18 +228,11 @@ it('todo check via API matches CLI bytes', async () => {
   await withVaultCopy(async (vaultRoot) => {
     const cliVault = cloneVault(vaultRoot, 'cli-todo-check');
     const token = 'parity-todo-check';
-    const server = createGavetaServer({ vaultRoot, port: 0, token });
-    const address = await server.listen();
+    const server = createGavetaServer({ vaultRoot, port: GAVETA_SERVE_DEFAULT_PORT, token });
     const ref = 'enlaces/mas/enlace-20.html';
-    const hash = await noteHash(address.port, token, ref);
-    const api = await postJson(
-      address.port,
-      '/api/todo/check',
-      token,
-      { ref, taskId: 'revisar' },
-      hash,
-    );
-    expect(api.status).toBe(200);
+    const hash = await noteHash(server, token, ref);
+    const api = await postJson(server, '/api/todo/check', token, { ref, taskId: 'revisar' }, hash);
+    expect(api.statusCode).toBe(200);
     gaveta(cliVault, [
       'todo',
       'check',
@@ -249,16 +251,15 @@ it('mkdir via API matches CLI folder', async () => {
   await withVaultCopy(async (vaultRoot) => {
     const cliVault = cloneVault(vaultRoot, 'cli-mkdir');
     const token = 'parity-mkdir';
-    const server = createGavetaServer({ vaultRoot, port: 0, token });
-    const address = await server.listen();
+    const server = createGavetaServer({ vaultRoot, port: GAVETA_SERVE_DEFAULT_PORT, token });
     const api = await postJson(
-      address.port,
+      server,
       '/api/folder/mkdir',
       token,
       { folder: 'paridad/carpeta' },
       ABSENT_NOTE_HASH,
     );
-    expect(api.status).toBe(200);
+    expect(api.statusCode).toBe(200);
     gaveta(cliVault, ['mkdir', 'paridad/carpeta', '--if-match', ABSENT_NOTE_HASH, '--json']);
     const { access } = await import('node:fs/promises');
     await expect(access(`${vaultRoot}/paridad/carpeta`)).resolves.toBeUndefined();
@@ -271,17 +272,16 @@ it('meta via API matches CLI bytes', async () => {
   await withVaultCopy(async (vaultRoot) => {
     const cliVault = cloneVault(vaultRoot, 'cli-meta');
     const token = 'parity-meta';
-    const server = createGavetaServer({ vaultRoot, port: 0, token });
-    const address = await server.listen();
-    const hash = await noteHash(address.port, token, 'Nota X');
+    const server = createGavetaServer({ vaultRoot, port: GAVETA_SERVE_DEFAULT_PORT, token });
+    const hash = await noteHash(server, token, 'Nota X');
     const api = await postJson(
-      address.port,
+      server,
       '/api/meta',
       token,
       { ref: 'Nota X', tags: ['api', 'meta'], aliases: ['Equis'] },
       hash,
     );
-    expect(api.status).toBe(200);
+    expect(api.statusCode).toBe(200);
     gaveta(cliVault, [
       'meta',
       'Nota X',
@@ -312,10 +312,9 @@ it('new via API matches CLI bytes aside from id and timestamps', async () => {
   gaveta(cliVault, ['init', '--json']);
   try {
     const token = 'parity-new';
-    const server = createGavetaServer({ vaultRoot, port: 0, token });
-    const address = await server.listen();
+    const server = createGavetaServer({ vaultRoot, port: GAVETA_SERVE_DEFAULT_PORT, token });
     const api = await postJson(
-      address.port,
+      server,
       '/api/new',
       token,
       {
@@ -328,7 +327,7 @@ it('new via API matches CLI bytes aside from id and timestamps', async () => {
       },
       ABSENT_NOTE_HASH,
     );
-    expect(api.status).toBe(200);
+    expect(api.statusCode).toBe(200);
     gaveta(cliVault, [
       'new',
       'Paridad API',
@@ -354,20 +353,19 @@ it('todo uncheck via API matches CLI bytes', async () => {
   await withVaultCopy(async (vaultRoot) => {
     const cliVault = cloneVault(vaultRoot, 'cli-todo-uncheck');
     const token = 'parity-todo-uncheck';
-    const server = createGavetaServer({ vaultRoot, port: 0, token });
-    const address = await server.listen();
+    const server = createGavetaServer({ vaultRoot, port: GAVETA_SERVE_DEFAULT_PORT, token });
     const ref = 'enlaces/mas/enlace-20.html';
-    let hash = await noteHash(address.port, token, ref);
-    await postJson(address.port, '/api/todo/check', token, { ref, taskId: 'revisar' }, hash);
-    hash = await noteHash(address.port, token, ref);
+    let hash = await noteHash(server, token, ref);
+    await postJson(server, '/api/todo/check', token, { ref, taskId: 'revisar' }, hash);
+    hash = await noteHash(server, token, ref);
     const api = await postJson(
-      address.port,
+      server,
       '/api/todo/uncheck',
       token,
       { ref, taskId: 'revisar' },
       hash,
     );
-    expect(api.status).toBe(200);
+    expect(api.statusCode).toBe(200);
     gaveta(cliVault, [
       'todo',
       'check',
@@ -395,16 +393,15 @@ it('folder mv via API matches CLI bytes', async () => {
   await withVaultCopy(async (vaultRoot) => {
     const cliVault = cloneVault(vaultRoot, 'cli-folder-mv');
     const token = 'parity-folder-mv';
-    const server = createGavetaServer({ vaultRoot, port: 0, token });
-    const address = await server.listen();
+    const server = createGavetaServer({ vaultRoot, port: GAVETA_SERVE_DEFAULT_PORT, token });
     const api = await postJson(
-      address.port,
+      server,
       '/api/folder/mv',
       token,
       { folder: 'enlaces', destination: 'renombrados' },
       ABSENT_NOTE_HASH,
     );
-    expect(api.status).toBe(200);
+    expect(api.statusCode).toBe(200);
     gaveta(cliVault, [
       'mv-folder',
       'enlaces',
@@ -442,16 +439,15 @@ it('folder rm via API matches CLI removal', async () => {
     reindex(vaultRoot);
     reindex(cliVault);
     const token = 'parity-folder-rm';
-    const server = createGavetaServer({ vaultRoot, port: 0, token });
-    const address = await server.listen();
+    const server = createGavetaServer({ vaultRoot, port: GAVETA_SERVE_DEFAULT_PORT, token });
     const api = await postJson(
-      address.port,
+      server,
       '/api/folder/rm',
       token,
       { folder: 'paridad/aislado', force: true },
       ABSENT_NOTE_HASH,
     );
-    expect(api.status).toBe(200);
+    expect(api.statusCode).toBe(200);
     gaveta(cliVault, [
       'rm-folder',
       'paridad/aislado',
@@ -474,20 +470,13 @@ it('mentions link via API matches CLI bytes', async () => {
     reindex(vaultRoot);
     reindex(cliVault);
     const token = 'parity-mentions';
-    const server = createGavetaServer({ vaultRoot, port: 0, token });
-    const address = await server.listen();
+    const server = createGavetaServer({ vaultRoot, port: GAVETA_SERVE_DEFAULT_PORT, token });
     const sourceHash = noteContentHash(await readVaultText(vaultRoot, MENTION_PARITY_SOURCE_PATH));
-    const api = await requestLocal(
-      address.port,
-      '/api/mentions/link',
-      { ...authHeaders(token, address.port), 'content-type': 'application/json' },
-      'POST',
-      JSON.stringify({
-        ref: MENTION_PARITY_TARGET_REF,
-        sources: [{ from: 'Uno Parity', ifMatch: sourceHash }],
-      }),
-    );
-    expect(api.status).toBe(200);
+    const api = await postJson(server, '/api/mentions/link', token, {
+      ref: MENTION_PARITY_TARGET_REF,
+      sources: [{ from: 'Uno Parity', ifMatch: sourceHash }],
+    });
+    expect(api.statusCode).toBe(200);
     gaveta(cliVault, ['mentions', MENTION_PARITY_TARGET_REF, '--link', '--json']);
     expect(await readVaultText(vaultRoot, MENTION_PARITY_SOURCE_PATH)).toBe(
       await readVaultText(cliVault, MENTION_PARITY_SOURCE_PATH),
@@ -500,17 +489,16 @@ it('rm via API matches CLI bytes', async () => {
   await withVaultCopy(async (vaultRoot) => {
     const cliVault = cloneVault(vaultRoot, 'cli-rm');
     const token = 'parity-rm';
-    const server = createGavetaServer({ vaultRoot, port: 0, token });
-    const address = await server.listen();
-    const hash = await noteHash(address.port, token, 'Destino enlace');
+    const server = createGavetaServer({ vaultRoot, port: GAVETA_SERVE_DEFAULT_PORT, token });
+    const hash = await noteHash(server, token, 'Destino enlace');
     const api = await postJson(
-      address.port,
+      server,
       '/api/rm',
       token,
       { ref: 'Destino enlace', force: true },
       hash,
     );
-    expect(api.status).toBe(200);
+    expect(api.statusCode).toBe(200);
     gaveta(cliVault, ['rm', 'Destino enlace', '--force', '--json']);
     await expect(readVaultText(vaultRoot, 'destino-enlace.html')).rejects.toThrow();
     await expect(readVaultText(cliVault, 'destino-enlace.html')).rejects.toThrow();
