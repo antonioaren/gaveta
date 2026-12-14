@@ -56,6 +56,17 @@ After **`gaveta read`** or a successful write, use the returned **`sha256:`** ha
 
 **`gaveta serve`** prints a URL with a **`token=`** query parameter. API calls require header **`x-gaveta-token`**. The server listens on **127.0.0.1** only.
 
+### MCP bridge (optional)
+
+When an agent runs **`gaveta mcp`** against the same machine as serve, set:
+
+| Variable | Value |
+| --- | --- |
+| `GAVETA_SERVE_URL` | The serve base URL (loopback `http://` only) |
+| `GAVETA_SERVE_TOKEN` | The session token from the printed URL |
+
+The MCP process then heartbeats **`POST /api/agent/session`**, reports tool calls to **`POST /api/agent/tool`**, and deletes the session on shutdown. Connected clients receive **`agent:*`** events on **`/api/ws`**. See **[MCP](mcp.md)**.
+
 ## Vault config file
 
 **`.gaveta/config.json`** controls remote resource allowlists, **`rel`** vocabulary, and shipped asset versions. Edit with care; **`gaveta doctor`** helps detect issues.

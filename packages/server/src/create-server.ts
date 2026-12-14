@@ -83,6 +83,7 @@ import { registerMigrationRoutes } from './migration-routes.ts';
 import { registerFormatNoteRoute } from './format-note-route.ts';
 import { registerValidateRoutes } from './validate-route.ts';
 import { registerVsCodeUriRoute } from './vscode-uri-route.ts';
+import { AgentSessionRegistry, registerAgentRoutes } from './agent-routes.ts';
 import { VaultEventBus } from './vault-events.ts';
 import { createVaultWatcher, type VaultWatcher } from './vault-watcher.ts';
 import { VaultIndexSession } from './vault-index.ts';
@@ -99,6 +100,10 @@ export interface CreateGavetaServerOptions {
   readonly webRoot?: string;
   /** Shorter auth window for WebSocket tests. */
   readonly webSocketAuthTimeoutMs?: number;
+  /** Agent MCP session TTL override (tests). */
+  readonly agentSessionTtlMs?: number;
+  /** Agent MCP session sweep interval override (tests). */
+  readonly agentSessionSweepMs?: number;
 }
 
 export interface GavetaServerAddress {
@@ -125,6 +130,10 @@ export function createGavetaServer(options: CreateGavetaServerOptions): GavetaSe
   const requestedPort = options.port ?? GAVETA_SERVE_DEFAULT_PORT;
   const vaultSession = new VaultIndexSession(options.vaultRoot);
   const vaultEvents = new VaultEventBus();
+  const agentSessionRegistry = new AgentSessionRegistry(vaultEvents, {
+    ...(options.agentSessionTtlMs === undefined ? {} : { ttlMs: options.agentSessionTtlMs }),
+    ...(options.agentSessionSweepMs === undefined ? {} : { sweepMs: options.agentSessionSweepMs }),
+  });
   let vaultWatcher: VaultWatcher | null = null;
   let boundPort = requestedPort;
   let shutdownPromise: Promise<void> | null = null;
@@ -183,6 +192,7 @@ export function createGavetaServer(options: CreateGavetaServerOptions): GavetaSe
     return payload;
   });
 
+  registerAgentRoutes(app, { registry: agentSessionRegistry });
   registerReadRoutes(app, options, vaultSession, () => boundPort, renderTicketSecret);
   registerVsCodeUriRoute(app, options, vaultSession);
   registerWriteRoutes(app, options, vaultSession);
@@ -245,6 +255,7 @@ export function createGavetaServer(options: CreateGavetaServerOptions): GavetaSe
         await vaultWatcher.close();
         vaultWatcher = null;
       }
+      agentSessionRegistry.close();
       await app.close();
       vaultSession.close();
       if (resolveShutdown !== null) {
@@ -262,6 +273,7 @@ export function createGavetaServer(options: CreateGavetaServerOptions): GavetaSe
               await vaultWatcher.close();
               vaultWatcher = null;
             }
+            agentSessionRegistry.close();
             await app.close();
             vaultSession.close();
             if (resolveShutdown !== null) {
