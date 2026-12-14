@@ -28,4 +28,8 @@ export { listMcpToolDefinitions, mcpToolName } from './mcp/tool-definitions.ts';
 export type { McpToolDefinition } from './mcp/tool-definitions.ts';
 export { buildMcpInputSchema } from './mcp/schema.ts';
 export { invokeMcpTool, buildCliArgvFromMcpArgs } from './mcp/invoke.ts';
-export { createMcpServer, runMcpStdioServer } from './mcp/server.ts';
+export {
+  attachAgentServeBridgeStdioLifecycle,
+  createMcpServer,
+  runMcpStdioServer,
+} from './mcp/server.ts';

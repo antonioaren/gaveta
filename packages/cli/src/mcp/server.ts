@@ -1,3 +1,4 @@
+import type { Readable } from 'node:stream';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import type { CommandSpec } from '../types.ts';
@@ -106,19 +107,91 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+interface McpProtocolWithOnClose {
+  onclose?: () => void;
+}
+
+export interface AttachAgentServeBridgeStdioLifecycleOptions {
+  readonly bridge: AgentServeBridge;
+  readonly protocol: McpProtocolWithOnClose;
+  readonly transport: StdioServerTransport;
+  readonly stdin?: Readable;
+}
+
+export interface AgentServeBridgeStdioLifecycle {
+  waitUntilClosed(): Promise<void>;
+  dispose(): void;
+}
+
+/** Stop the serve bridge when stdio MCP shuts down (stdin close, transport close, or signals). */
+export function attachAgentServeBridgeStdioLifecycle(
+  options: AttachAgentServeBridgeStdioLifecycleOptions,
+): AgentServeBridgeStdioLifecycle {
+  const stdin = options.stdin ?? process.stdin;
+  let bridgeStopRequested = false;
+  let closed = false;
+
+  const requestBridgeStop = (): void => {
+    if (bridgeStopRequested) {
+      return;
+    }
+    bridgeStopRequested = true;
+    void options.bridge.stop();
+  };
+
+  const finishClosed = (): void => {
+    if (closed) {
+      return;
+    }
+    closed = true;
+    requestBridgeStop();
+    resolveClosed();
+  };
+
+  let resolveClosed: () => void = () => undefined;
+  const closedPromise = new Promise<void>((resolve) => {
+    resolveClosed = resolve;
+  });
+
+  const priorProtocolClose = options.protocol.onclose;
+  options.protocol.onclose = () => {
+    priorProtocolClose?.();
+    finishClosed();
+  };
+
+  const closeTransport = (): void => {
+    void options.transport.close().catch(() => {
+      // Transport may already be closed when stdin ends.
+    });
+  };
+
+  const onStdinClosed = (): void => {
+    closeTransport();
+  };
+
+  const onSignal = (): void => {
+    closeTransport();
+  };
+
+  stdin.on('close', onStdinClosed);
+  stdin.on('end', onStdinClosed);
+  process.once('SIGINT', onSignal);
+  process.once('SIGTERM', onSignal);
+
+  return {
+    waitUntilClosed: () => closedPromise,
+    dispose: () => {
+      stdin.off('close', onStdinClosed);
+      stdin.off('end', onStdinClosed);
+      process.off('SIGINT', onSignal);
+      process.off('SIGTERM', onSignal);
+    },
+  };
+}
+
 export async function runMcpStdioServer(registry: readonly CommandSpec[]): Promise<void> {
   const agentLogSession = createAgentLogSession();
   const agentServeBridge = createAgentServeBridge(agentLogSession, process.env);
-  let bridgeStopped = false;
-  const stopBridge = (): void => {
-    if (bridgeStopped) {
-      return;
-    }
-    bridgeStopped = true;
-    void agentServeBridge.stop();
-  };
-  process.once('SIGINT', stopBridge);
-  process.once('SIGTERM', stopBridge);
   const server = createMcpServer(registry, {
     cwd: process.cwd(),
     env: process.env,
@@ -126,9 +199,15 @@ export async function runMcpStdioServer(registry: readonly CommandSpec[]): Promi
     agentServeBridge,
   });
   const transport = new StdioServerTransport();
+  await server.connect(transport);
+  const lifecycle = attachAgentServeBridgeStdioLifecycle({
+    bridge: agentServeBridge,
+    protocol: server.server,
+    transport,
+  });
   try {
-    await server.connect(transport);
+    await lifecycle.waitUntilClosed();
   } finally {
-    stopBridge();
+    lifecycle.dispose();
   }
 }

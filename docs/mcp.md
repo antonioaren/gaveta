@@ -62,7 +62,7 @@ While MCP is connected, the bridge sends:
 - **`DELETE /api/agent/session`** when the MCP process shuts down
 - **`POST /api/agent/tool`** after each MCP tool call with `{ sessionId, tool, op, refs, ok }` (same metadata as the agent log — no note bodies)
 
-The serve process broadcasts WebSocket events **`agent:connected`**, **`agent:tool`**, and **`agent:disconnected`**. Sessions expire when heartbeats stop (default 60s). Bridge or network failures are ignored; MCP tools behave the same with or without serve.
+The serve process broadcasts WebSocket events **`agent:connected`**, **`agent:tool`**, and **`agent:disconnected`**. Sessions expire when heartbeats stop (default 60s). When the MCP process exits (client closes stdio, stdin ends, transport closes, or SIGINT/SIGTERM), the bridge sends **`DELETE /api/agent/session`** once so the app gets **`agent:disconnected`** immediately instead of waiting for TTL. Bridge or network failures are ignored; MCP tools behave the same with or without serve.
 
 Example MCP host env (Claude Desktop, Cursor, etc.):
 

@@ -113,6 +113,7 @@ class LoopbackAgentServeBridge implements AgentServeBridge {
   private heartbeatTimer: NodeJS.Timeout | null = null;
   private clientName: string | undefined;
   private stopped = false;
+  private stopPromise: Promise<void> | null = null;
 
   constructor(session: AgentLogSession, config: AgentServeBridgeConfig) {
     this.session = session;
@@ -129,6 +130,14 @@ class LoopbackAgentServeBridge implements AgentServeBridge {
   }
 
   async stop(): Promise<void> {
+    if (this.stopPromise !== null) {
+      return this.stopPromise;
+    }
+    this.stopPromise = this.runStop();
+    return this.stopPromise;
+  }
+
+  private async runStop(): Promise<void> {
     if (this.stopped) {
       return;
     }

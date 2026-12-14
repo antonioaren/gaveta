@@ -31,6 +31,18 @@ it('returns undefined config when serve bridge env is incomplete', () => {
   });
 });
 
+it('strips trailing slashes from GAVETA_SERVE_URL without regex', () => {
+  expect(
+    readAgentServeBridgeEnv({
+      GAVETA_SERVE_URL: 'http://127.0.0.1:3847////',
+      GAVETA_SERVE_TOKEN: 'tok',
+    }),
+  ).toEqual({
+    baseUrl: 'http://127.0.0.1:3847',
+    token: 'tok',
+  });
+});
+
 it('ignores non-loopback GAVETA_SERVE_URL', () => {
   expect(
     readAgentServeBridgeEnv({
