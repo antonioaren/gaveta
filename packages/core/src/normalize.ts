@@ -35,6 +35,8 @@ import {
   isEventHandlerAttribute,
   isIso8601,
   isJavascriptUrl,
+  DEFAULT_NOTE_STATUS,
+  isNoteStatus,
   isNoteType,
   isRemoteUrl,
   isTaskPriority,
@@ -133,6 +135,7 @@ const META_ORDER = [
   'gaveta:type',
   'gaveta:tags',
   'gaveta:aliases',
+  'gaveta:status',
   'gaveta:created',
   'gaveta:updated',
   'gaveta:artifact-cdn',
@@ -573,6 +576,16 @@ function readMeta(
   if (value.length === 0) {
     state.contentRepair = true;
     return;
+  }
+  if (key === 'gaveta:status') {
+    if (!isNoteStatus(value)) {
+      state.contentRepair = true;
+      return;
+    }
+    if (value === DEFAULT_NOTE_STATUS) {
+      state.contentRepair = true;
+      return;
+    }
   }
   signatures.push(key);
   if (seen.has(key)) {

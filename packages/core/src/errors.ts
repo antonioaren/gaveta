@@ -166,6 +166,16 @@ export const DIAGNOSTICS = {
     exitCode: 4,
     escalatesToError: false,
   },
+  E_PATCH_NOT_FOUND: {
+    severity: 'error',
+    exitCode: 2,
+    escalatesToError: false,
+  },
+  E_PATCH_AMBIGUOUS: {
+    severity: 'error',
+    exitCode: 2,
+    escalatesToError: false,
+  },
   E_TASK_NOT_FOUND: {
     severity: 'error',
     exitCode: 4,

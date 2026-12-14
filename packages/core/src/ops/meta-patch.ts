@@ -1,6 +1,6 @@
 import { parse } from 'parse5';
 import type { DefaultTreeAdapterMap } from 'parse5';
-import { DOCUMENT_SHELL } from '../contract.ts';
+import { DEFAULT_NOTE_STATUS, DOCUMENT_SHELL, type NoteStatus } from '../contract.ts';
 import { GavetaError } from '../errors.ts';
 import { escapeAttr } from '../links/path.ts';
 
@@ -8,7 +8,7 @@ type ParseChild = DefaultTreeAdapterMap['childNode'];
 type ParseDocument = DefaultTreeAdapterMap['document'];
 type ParseElement = DefaultTreeAdapterMap['element'];
 
-const [TAGS_META, ALIASES_META] = DOCUMENT_SHELL.optionalMeta;
+const [TAGS_META, ALIASES_META, STATUS_META] = DOCUMENT_SHELL.optionalMeta;
 
 interface Edit {
   readonly start: number;
@@ -16,13 +16,14 @@ interface Edit {
   readonly text: string;
 }
 
-/** Replace optional `gaveta:tags` / `gaveta:aliases` meta tags. `undefined` leaves a field unchanged. */
+/** Replace optional meta tags. `undefined` leaves a field unchanged. */
 export function patchOptionalMeta(
   html: string,
   tags: readonly string[] | undefined,
   aliases: readonly string[] | undefined,
+  status: NoteStatus | undefined,
 ): string {
-  if (tags === undefined && aliases === undefined) {
+  if (tags === undefined && aliases === undefined && status === undefined) {
     return html;
   }
   const parsed = parseSource(html);
@@ -37,8 +38,41 @@ export function patchOptionalMeta(
   if (aliases !== undefined) {
     applyMetaField(parsed.source, head, ALIASES_META, aliases, edits);
   }
+  if (status !== undefined) {
+    applyStatusField(parsed.source, head, status, edits);
+  }
   const next = applyEdits(parsed.source, edits);
   return parsed.bom ? `\uFEFF${next}` : next;
+}
+
+function applyStatusField(
+  source: string,
+  head: ParseElement,
+  status: NoteStatus,
+  edits: Edit[],
+): void {
+  const existing = findMeta(head, STATUS_META);
+  if (status === DEFAULT_NOTE_STATUS) {
+    if (existing !== null) {
+      edits.push(removeNode(existing));
+    }
+    return;
+  }
+  const content = status;
+  if (existing === null) {
+    const insertAt = headEndOffset(head);
+    edits.push({
+      start: insertAt,
+      end: insertAt,
+      text: `<meta name="${STATUS_META}" content="${escapeAttr(content)}">`,
+    });
+    return;
+  }
+  const replaced = replaceAttributeValue(source, existing, 'content', content);
+  if (replaced === null) {
+    throw new GavetaError('E_HTML_INVALID');
+  }
+  edits.push(replaced);
 }
 
 function applyMetaField(

@@ -6,13 +6,20 @@ import type { FolderOpKind } from '../folder-ops/folder-op-kind.ts';
 import { ExplorerNoteContextMenu } from './ExplorerNoteContextMenu.tsx';
 import { ExplorerFolderContextMenu } from './ExplorerFolderContextMenu.tsx';
 import type { NoteListItem } from '../api/types.ts';
-import { buildFolderTree, collectTags, collectTypes, type FolderNode } from './build-tree.ts';
+import {
+  buildFolderTree,
+  collectStatuses,
+  collectTags,
+  collectTypes,
+  type FolderNode,
+} from './build-tree.ts';
 import { noteRenderId, viewerRefForNote } from '../notes/viewer-ref.ts';
 import { useNewNoteDialog } from '../new-note/useNewNoteDialog.ts';
 import { useTabs } from '../tabs/useTabs.ts';
 import type { NoteOpKind, NoteOpTarget } from '../note-ops/note-op-target.ts';
 import { noteOpTargetFromListItem } from '../note-ops/note-op-target.ts';
 import { useI18n } from '../i18n/useI18n.ts';
+import { noteStatusMessageKey } from '../i18n/note-status-label.ts';
 import { noteTypeMessageKeyForFilter } from '../i18n/note-type-label.ts';
 
 interface NoteExplorerProps {
@@ -37,6 +44,7 @@ export function NoteExplorer({
   const { openNewNote } = useNewNoteDialog();
   const [tagFilter, setTagFilter] = useState<string | null>(null);
   const [typeFilter, setTypeFilter] = useState<NoteListItem['type'] | null>(null);
+  const [statusFilter, setStatusFilter] = useState<NoteListItem['status'] | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; target: NoteOpTarget } | null>(null);
   const [folderMenu, setFolderMenu] = useState<{ x: number; y: number; folder: string } | null>(
     null,
@@ -48,16 +56,20 @@ export function NoteExplorer({
       if (typeFilter !== null && note.type !== typeFilter) {
         return false;
       }
+      if (statusFilter !== null && note.status !== statusFilter) {
+        return false;
+      }
       if (tagFilter !== null && !note.tags.includes(tagFilter)) {
         return false;
       }
       return true;
     });
-  }, [notes, tagFilter, typeFilter]);
+  }, [notes, tagFilter, typeFilter, statusFilter]);
 
   const tree = useMemo(() => buildFolderTree(filtered), [filtered]);
   const tags = useMemo(() => collectTags(notes), [notes]);
   const types = useMemo(() => collectTypes(notes), [notes]);
+  const statuses = useMemo(() => collectStatuses(notes), [notes]);
   const activeRef = tabState.tabs.find((tab) => tab.id === tabState.activeTabId)?.ref ?? null;
   const [tagFiltersExpanded, setTagFiltersExpanded] = useState(false);
   const visibleTagCount = 6;
@@ -104,6 +116,19 @@ export function NoteExplorer({
         >
           {t('web.common.allMasculine')}
         </button>
+        {statuses.map((status) => (
+          <button
+            key={status}
+            type="button"
+            className={`explorer__chip${statusFilter === status ? ' explorer__chip--active' : ''}`}
+            data-testid={`explorer-status-chip-${status}`}
+            onClick={() => {
+              setStatusFilter(statusFilter === status ? null : status);
+            }}
+          >
+            {t(noteStatusMessageKey(status))}
+          </button>
+        ))}
         {types.map((type) => {
           const typeKey = type === null ? null : noteTypeMessageKeyForFilter(type);
           const label =
@@ -237,6 +262,7 @@ function FolderBranch({
   onContextMenu: (event: MouseEvent, note: NoteListItem) => void;
   onFolderContextMenu: (event: MouseEvent, folderPath: string) => void;
 }) {
+  const { t } = useI18n();
   return (
     <>
       {node.notes.map((note) => (
@@ -258,6 +284,14 @@ function FolderBranch({
             aria-hidden
           />
           <span className="explorer__note-title">{note.title}</span>
+          {note.status !== 'none' ? (
+            <span
+              className="explorer__note-status"
+              data-testid={`explorer-note-status-${note.path}`}
+            >
+              {t(noteStatusMessageKey(note.status))}
+            </span>
+          ) : null}
         </button>
       ))}
       {node.children.map((child) => (

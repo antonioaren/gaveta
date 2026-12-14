@@ -144,6 +144,24 @@ describe('note path safety', () => {
       expect(await readFile(outside, 'utf8')).toBe('no leer');
     });
   });
+
+  it('does not use a malicious # anchor to read outside the vault', async () => {
+    await withTemp(async (parent) => {
+      const root = await makeVault(parent);
+      const outside = join(parent, 'secreto.html');
+      await writeFile(outside, 'secreto');
+      await createNote({ vaultRoot: root, title: 'Dentro', type: 'doc', now: NOW, id: ID_A });
+      await expectCode(
+        () => readNote({ vaultRoot: root, ref: 'Dentro#../../../secreto', as: 'html' }),
+        'E_ARG_INVALID',
+      );
+      await expectCode(
+        () => readNote({ vaultRoot: root, ref: 'Dentro#javascript:alert(1)', as: 'text' }),
+        'E_ARG_INVALID',
+      );
+      expect(await readFile(outside, 'utf8')).toBe('secreto');
+    });
+  });
 });
 
 describe('note HTML safety', () => {

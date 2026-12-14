@@ -11,7 +11,7 @@ import {
   WS_MAX_PENDING_CONNECTIONS,
 } from './constants.ts';
 import { localeFromRequestHeaders } from './http-error.ts';
-import type { VaultEventBus, VaultNoteEvent } from './vault-events.ts';
+import type { VaultAgentEvent, VaultEventBus, VaultNoteEvent } from './vault-events.ts';
 import { rawDataByteLength } from './ws-bytes.ts';
 import { wsMessageText } from './ws-message.ts';
 
@@ -47,7 +47,8 @@ export async function registerVaultWebSocket(
     }
     pendingConnections += 1;
     let authed = false;
-    let unsubscribe: (() => void) | null = null;
+    let unsubscribeNote: (() => void) | null = null;
+    let unsubscribeAgent: (() => void) | null = null;
     const authTimer = setTimeout(() => {
       if (!authed) {
         const message = wsText('server.ws.auth_required', locale);
@@ -58,9 +59,13 @@ export async function registerVaultWebSocket(
 
     const cleanup = (): void => {
       clearTimeout(authTimer);
-      if (unsubscribe !== null) {
-        unsubscribe();
-        unsubscribe = null;
+      if (unsubscribeNote !== null) {
+        unsubscribeNote();
+        unsubscribeNote = null;
+      }
+      if (unsubscribeAgent !== null) {
+        unsubscribeAgent();
+        unsubscribeAgent = null;
       }
       if (authed) {
         authenticatedConnections = Math.max(0, authenticatedConnections - 1);
@@ -100,8 +105,11 @@ export async function registerVaultWebSocket(
         authenticatedConnections += 1;
         clearTimeout(authTimer);
         socket.send(JSON.stringify({ type: AUTH_OK }));
-        unsubscribe = bus.onNote((event) => {
-          sendVaultEvent(socket, event);
+        unsubscribeNote = bus.onNote((event) => {
+          sendBusEvent(socket, event);
+        });
+        unsubscribeAgent = bus.onAgent((event) => {
+          sendBusEvent(socket, event);
         });
         return;
       }
@@ -115,7 +123,7 @@ function wsText(key: MessageKey, locale: Locale): string {
   return formatMessage(key, locale);
 }
 
-function sendVaultEvent(socket: WebSocket, event: VaultNoteEvent): void {
+function sendBusEvent(socket: WebSocket, event: VaultNoteEvent | VaultAgentEvent): void {
   const payload = JSON.stringify(event);
   if (Buffer.byteLength(payload, 'utf8') > WS_MAX_MESSAGE_BYTES) {
     return;

@@ -5,19 +5,29 @@ import { useRenderFrameUrl } from './useRenderFrameUrl.ts';
 import { useI18n } from '../i18n/useI18n.ts';
 import { useTheme } from '../theme/useTheme.ts';
 import { postThemeToRenderIframe } from '../theme/sync-render-theme.ts';
+import { sendScrollSectionToRenderIframe } from './send-scroll-section.ts';
 
 interface NoteRenderFrameProps {
   readonly noteId: string;
   readonly title: string;
   readonly reloadGeneration: number;
+  readonly scrollSectionId: string | null;
   readonly onIframeWindow: (window: Window | null) => void;
   readonly onIframeLoad?: () => void;
+}
+
+function postScrollSection(iframeWindow: Window | null, sectionId: string | null): void {
+  if (iframeWindow === null || sectionId === null) {
+    return;
+  }
+  sendScrollSectionToRenderIframe(iframeWindow, sectionId);
 }
 
 export function NoteRenderFrame({
   noteId,
   title,
   reloadGeneration,
+  scrollSectionId,
   onIframeWindow,
   onIframeLoad,
 }: NoteRenderFrameProps) {
@@ -55,6 +65,10 @@ export function NoteRenderFrame({
     postThemeToRenderIframe(iframeRef.current?.contentWindow ?? null, resolved);
   }, [resolved, frameSrc, reloadGeneration]);
 
+  useEffect(() => {
+    postScrollSection(iframeRef.current?.contentWindow ?? null, scrollSectionId);
+  }, [scrollSectionId, frameSrc, reloadGeneration]);
+
   return renderSrc === null ? (
     <p className="note-pane__placeholder">{t('web.note.preparingView')}</p>
   ) : (
@@ -69,6 +83,7 @@ export function NoteRenderFrame({
       onLoad={() => {
         syncWindow();
         postThemeToRenderIframe(iframeRef.current?.contentWindow ?? null, resolved);
+        postScrollSection(iframeRef.current?.contentWindow ?? null, scrollSectionId);
         onIframeLoad?.();
       }}
     />

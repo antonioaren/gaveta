@@ -8,6 +8,7 @@ exports[`snapshots search JSON and returns the sqlite note first 1`] = `
   "data": {
     "query": "sqlite",
     "type": null,
+    "status": null,
     "tag": null,
     "limit": 20,
     "hits": [

@@ -61,6 +61,7 @@ export function AggregatedTasksView() {
       title: task.noteTitle,
       type: task.noteType,
       tags: [],
+      status: 'none',
       aliases: [],
     });
     tabState.openTab(ref, task.noteTitle, task.path, task.noteId);

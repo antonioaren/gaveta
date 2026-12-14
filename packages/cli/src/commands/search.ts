@@ -4,8 +4,10 @@ import {
   SEARCH_SNIPPET_END,
   SEARCH_SNIPPET_START,
   GavetaError,
+  isNoteStatus,
   isNoteType,
   openVaultIndex,
+  type NoteStatus,
   type NoteType,
   type SearchHit,
   type SearchOptions,
@@ -17,6 +19,7 @@ import type { CommandContext, CommandResult, CommandSpec, CommandWarning } from 
 
 const EMPTY_QUERY = 'cli.auto.la_consulta_no_puede_estar_vacia';
 const BAD_TYPE = 'cli.auto.el_tipo_tiene_que_ser_doc_slides_o_todo';
+const BAD_STATUS = 'cli.auto.el_estado_tiene_que_ser_none_active_on_hold_complet';
 const BAD_TAG = 'cli.auto.la_etiqueta_no_puede_estar_vacia_ni_tener_espaci';
 const BAD_LIMIT = 'cli.auto.el_limite_tiene_que_ser_un_entero_entre_1_y_100';
 const EMPTY_HITS = 'cli.auto.no_hay_notas_que_coincidan';
@@ -33,6 +36,7 @@ interface SearchHitView {
 interface SearchRequest {
   readonly query: string;
   readonly type: NoteType | null;
+  readonly status: NoteStatus | null;
   readonly tag: string | null;
   readonly limit: number;
   readonly search: SearchOptions;
@@ -58,6 +62,12 @@ export const searchCommand: CommandSpec = {
       description: 'cli.auto.filtra_por_tipo_doc_slides_o_todo',
     },
     {
+      name: 'status',
+      flags: '--status <estado>',
+      description: 'cli.auto.filtra_por_estado_de_ciclo_de_vida',
+      choices: ['none', 'active', 'on-hold', 'completed', 'dropped'],
+    },
+    {
       name: 'tag',
       flags: '--tag <etiqueta>',
       description: 'cli.auto.filtra_por_una_etiqueta',
@@ -81,6 +91,7 @@ export const searchCommand: CommandSpec = {
         data: {
           query: request.query,
           type: request.type,
+          status: request.status,
           tag: request.tag,
           limit: request.limit,
           hits,
@@ -111,14 +122,16 @@ function readSearchRequest(context: CommandContext): SearchRequest {
     throw new CliFailure('E_ARG_INVALID', {}, { problem: EMPTY_QUERY });
   }
   const type = readType(context.options.type);
+  const status = readStatus(context.options.status);
   const tag = readTag(context.options.tag);
   const limit = readLimit(context.options.limit);
   return {
     query: rawQuery.trim(),
     type: type ?? null,
+    status: status ?? null,
     tag: tag ?? null,
     limit: limit ?? SEARCH_DEFAULT_LIMIT,
-    search: toSearchOptions(type, tag, limit),
+    search: toSearchOptions(type, status, tag, limit),
   };
 }
 
@@ -128,6 +141,16 @@ function readType(value: string | undefined): NoteType | undefined {
   }
   if (!isNoteType(value)) {
     throw new CliFailure('E_ARG_INVALID', {}, { problem: BAD_TYPE });
+  }
+  return value;
+}
+
+function readStatus(value: string | undefined): NoteStatus | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (!isNoteStatus(value)) {
+    throw new CliFailure('E_ARG_INVALID', {}, { problem: BAD_STATUS });
   }
   return value;
 }
@@ -158,12 +181,16 @@ function readLimit(value: string | undefined): number | undefined {
 
 function toSearchOptions(
   type: NoteType | undefined,
+  status: NoteStatus | undefined,
   tag: string | undefined,
   limit: number | undefined,
 ): SearchOptions {
-  const options: { type?: NoteType; tag?: string; limit?: number } = {};
+  const options: { type?: NoteType; status?: NoteStatus; tag?: string; limit?: number } = {};
   if (type !== undefined) {
     options.type = type;
+  }
+  if (status !== undefined) {
+    options.status = status;
   }
   if (tag !== undefined) {
     options.tag = tag;

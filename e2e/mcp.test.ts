@@ -1,9 +1,11 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { AGENT_LOG_PATH } from '@gaveta/core';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { expect, it } from 'vitest';
+import { MCP_PATCH_EDIT_TOOL } from '../packages/cli/src/mcp/patch-edit.ts';
 import { listMcpToolDefinitions } from '../packages/cli/src/mcp/tool-definitions.ts';
 import { commands } from '../packages/cli/src/registry.ts';
 import { parseJson, withTempVaultAsync, type JsonEnvelope } from './helpers.ts';
@@ -58,9 +60,10 @@ it('lists MCP tools for every CLI leaf command except mcp and serve', async () =
     await withMcpClient({}, directory, async (client) => {
       const listed = await client.listTools();
       const names = listed.tools.map((tool) => tool.name).sort();
-      const expected = listMcpToolDefinitions(commands)
-        .map((tool) => tool.name)
-        .sort();
+      const expected = [
+        ...listMcpToolDefinitions(commands).map((tool) => tool.name),
+        MCP_PATCH_EDIT_TOOL,
+      ].sort();
       expect(names).toEqual(expected);
     });
   } finally {
@@ -138,6 +141,51 @@ it('runs create, read, search, import, and export round-trips over stdio', async
       const exportedBody = parseJson<JsonEnvelope>(toolResultText(exported));
       expect(exportedBody.ok).toBe(true);
       expect(readFileSync(join(exportDir, 'imported.md'), 'utf8')).toContain('Imported');
+    });
+  } finally {
+    rmSync(parent, { recursive: true, force: true });
+  }
+});
+
+it('appends MCP tool audit lines to .gaveta/agent-log.jsonl without note bodies', async () => {
+  const parent = mkdtempSync(join(tmpdir(), 'gaveta-mcp-agent-log-'));
+  const vault = join(parent, 'vault');
+  try {
+    await withMcpClient({ GAVETA_VAULT: vault }, parent, async (client) => {
+      const init = await client.callTool({ name: 'init', arguments: { vault } });
+      expect(parseJson<JsonEnvelope>(toolResultText(init)).ok).toBe(true);
+
+      const secretBody = '<article><h1>Audit</h1><p>Do not log this paragraph.</p></article>';
+      const created = await client.callTool({
+        name: 'new',
+        arguments: {
+          titulo: 'Audit note',
+          type: 'doc',
+          vault,
+          content: secretBody,
+        },
+      });
+      expect(parseJson<JsonEnvelope>(toolResultText(created)).ok).toBe(true);
+
+      const read = await client.callTool({
+        name: 'read',
+        arguments: { ref: 'Audit note', as: 'text', vault },
+      });
+      expect(parseJson<JsonEnvelope>(toolResultText(read)).ok).toBe(true);
+
+      const logPath = join(vault, ...AGENT_LOG_PATH.split('/'));
+      const raw = readFileSync(logPath, 'utf8');
+      expect(raw).not.toContain('Do not log');
+      expect(raw).not.toContain('<article>');
+      const lines = raw
+        .trim()
+        .split('\n')
+        .map((line) => JSON.parse(line) as Record<string, unknown>);
+      expect(lines.length).toBeGreaterThanOrEqual(3);
+      const sessionIds = new Set(lines.map((line) => line.sessionId));
+      expect(sessionIds.size).toBe(1);
+      expect(lines.some((line) => line.tool === 'new' && line.op === 'write')).toBe(true);
+      expect(lines.some((line) => line.tool === 'read' && line.op === 'read')).toBe(true);
     });
   } finally {
     rmSync(parent, { recursive: true, force: true });

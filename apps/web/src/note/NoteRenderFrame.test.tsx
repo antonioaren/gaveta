@@ -27,7 +27,13 @@ afterEach(() => {
 describe('NoteRenderFrame', () => {
   it('remounts the iframe for each reload generation', () => {
     const { rerender } = renderWithI18n(
-      <NoteRenderFrame noteId="01NOTE" title="Nota" reloadGeneration={1} onIframeWindow={noop} />,
+      <NoteRenderFrame
+        noteId="01NOTE"
+        title="Nota"
+        reloadGeneration={1}
+        scrollSectionId={null}
+        onIframeWindow={noop}
+      />,
       { locale: 'es' },
     );
     const first = iframeElement();
@@ -35,7 +41,13 @@ describe('NoteRenderFrame', () => {
 
     act(() => {
       rerender(
-        <NoteRenderFrame noteId="01NOTE" title="Nota" reloadGeneration={3} onIframeWindow={noop} />,
+        <NoteRenderFrame
+          noteId="01NOTE"
+          title="Nota"
+          reloadGeneration={3}
+          scrollSectionId={null}
+          onIframeWindow={noop}
+        />,
       );
     });
     const second = iframeElement();
@@ -45,14 +57,26 @@ describe('NoteRenderFrame', () => {
 
   it('ignores a late load on a detached iframe after a newer generation mounted', () => {
     const { rerender } = renderWithI18n(
-      <NoteRenderFrame noteId="01NOTE" title="Nota" reloadGeneration={1} onIframeWindow={noop} />,
+      <NoteRenderFrame
+        noteId="01NOTE"
+        title="Nota"
+        reloadGeneration={1}
+        scrollSectionId={null}
+        onIframeWindow={noop}
+      />,
       { locale: 'es' },
     );
     const stale = iframeElement();
 
     act(() => {
       rerender(
-        <NoteRenderFrame noteId="01NOTE" title="Nota" reloadGeneration={2} onIframeWindow={noop} />,
+        <NoteRenderFrame
+          noteId="01NOTE"
+          title="Nota"
+          reloadGeneration={2}
+          scrollSectionId={null}
+          onIframeWindow={noop}
+        />,
       );
     });
     const current = iframeElement();

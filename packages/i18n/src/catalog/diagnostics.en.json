@@ -115,6 +115,14 @@
     "message": "No section with that id exists.",
     "hint": "Use gaveta read --as outline to list section ids."
   },
+  "E_PATCH_NOT_FOUND": {
+    "message": "The patch old_string does not appear exactly once in scope.",
+    "hint": "Re-read the note (or section) and match the HTML text byte for byte."
+  },
+  "E_PATCH_AMBIGUOUS": {
+    "message": "The patch old_string matches more than once in scope.",
+    "hint": "Narrow the scope with section_id or include more surrounding context."
+  },
   "E_TASK_NOT_FOUND": {
     "message": "No task with that id exists in the note.",
     "hint": "Use gaveta todo list <ref> to list task ids."

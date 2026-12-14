@@ -4,11 +4,13 @@ import {
   checkTask,
   exitCodeFor,
   isIso8601,
+  isNoteStatus,
   isNoteType,
   isTaskPriority,
   listTasks,
   uncheckTask,
   type ListedTask,
+  type NoteStatus,
   type NoteType,
   type NoteWarning,
 } from '@gaveta/core';
@@ -20,6 +22,7 @@ const MISSING_REF = 'cli.auto.falta_la_referencia';
 const MISSING_TEXT = 'cli.auto.falta_el_texto_de_la_tarea';
 const MISSING_TASK = 'cli.auto.falta_el_id_de_la_tarea';
 const BAD_TYPE = 'cli.auto.el_tipo_tiene_que_ser_doc_slides_o_todo';
+const BAD_STATUS = 'cli.auto.el_estado_tiene_que_ser_none_active_on_hold_complet';
 const BAD_TAG = 'cli.auto.la_etiqueta_no_puede_estar_vacia_ni_tener_espaci';
 const BAD_HASH = 'cli.auto.el_hash_de_if_match_tiene_que_ser_sha256_y_64_he';
 const BAD_FILTER = 'cli.auto.indica_solo_una_de_open_o_done';
@@ -52,6 +55,12 @@ const listOptions = [
     name: 'type',
     flags: '--type <tipo>',
     description: 'cli.auto.filtra_por_tipo_de_nota_doc_slides_o_todo',
+  },
+  {
+    name: 'status',
+    flags: '--status <estado>',
+    description: 'cli.auto.filtra_por_estado_de_ciclo_de_vida',
+    choices: ['none', 'active', 'on-hold', 'completed', 'dropped'],
   },
   { name: 'tag', flags: '--tag <etiqueta>', description: 'cli.auto.filtra_por_etiqueta' },
 ];
@@ -170,6 +179,7 @@ export const todoCommand: CommandSpec = {
             open: open ? true : undefined,
             done: done ? true : undefined,
             type: readType(context.options.type) ?? undefined,
+            status: readStatus(context.options.status) ?? undefined,
             tag: readTag(context.options.tag) ?? undefined,
           }),
         );
@@ -346,6 +356,16 @@ function readType(value: string | undefined): NoteType | null {
   }
   if (!isNoteType(value)) {
     throw new CliFailure('E_ARG_INVALID', {}, { problem: BAD_TYPE });
+  }
+  return value;
+}
+
+function readStatus(value: string | undefined): NoteStatus | null {
+  if (value === undefined) {
+    return null;
+  }
+  if (!isNoteStatus(value)) {
+    throw new CliFailure('E_ARG_INVALID', {}, { problem: BAD_STATUS });
   }
   return value;
 }

@@ -30,6 +30,51 @@ export type TitleMatch =
   | { readonly kind: 'one'; readonly note: IndexedNote; readonly via: 'title' | 'alias' }
   | { readonly kind: 'many'; readonly notes: readonly IndexedNote[] };
 
+/** Section anchor ids allowed in refs, embeds, and CLI `--section`. */
+export function isValidSectionAnchor(value: string): boolean {
+  if (value.length === 0 || value.length > 120 || value !== value.trim() || value.includes('\0')) {
+    return false;
+  }
+  if (value.includes('#') || value.includes('?') || value.includes('/')) {
+    return false;
+  }
+  const inspected = inspectVaultPath(value);
+  if (!inspected.ok) {
+    return false;
+  }
+  return inspected.path === value;
+}
+
+/**
+ * Split `note-ref#section-id` without resolving the note.
+ * Rejects empty parts and anchors that fail {@link isValidSectionAnchor}.
+ */
+export function splitRefAnchor(ref: string): {
+  readonly noteRef: string;
+  readonly sectionId: string | null;
+} {
+  if (typeof ref !== 'string') {
+    throw new GavetaError('E_ARG_INVALID');
+  }
+  const trimmed = ref.trim();
+  if (trimmed.length === 0) {
+    throw new GavetaError('E_ARG_INVALID');
+  }
+  const hash = trimmed.indexOf('#');
+  if (hash === -1) {
+    return { noteRef: trimmed, sectionId: null };
+  }
+  const noteRef = trimmed.slice(0, hash).trim();
+  const sectionId = trimmed.slice(hash + 1);
+  if (noteRef.length === 0 || sectionId.length === 0) {
+    throw new GavetaError('E_ARG_INVALID');
+  }
+  if (!isValidSectionAnchor(sectionId)) {
+    throw new GavetaError('E_ARG_INVALID');
+  }
+  return { noteRef, sectionId };
+}
+
 /**
  * Resolve a CLI ref: id, then vault path, then title or alias.
  * Title and alias matches ignore case and accents. An ambiguous title throws

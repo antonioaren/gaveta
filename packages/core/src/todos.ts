@@ -7,9 +7,11 @@ import type { DefaultTreeAdapterMap } from 'parse5';
 import {
   allocateSlug,
   isIso8601,
+  isNoteStatus,
   isNoteType,
   isTaskPriority,
   slugify,
+  type NoteStatus,
   type NoteType,
 } from './contract.ts';
 import { GavetaError, isErrorCode, isWarningCode, type DiagnosticCode } from './errors.ts';
@@ -40,6 +42,7 @@ const LIST_KEYS = [
   'open',
   'done',
   'type',
+  'status',
   'tag',
   'priority',
   'dueOn',
@@ -149,6 +152,9 @@ export async function listTasks(options: unknown): Promise<ListTasksResult> {
         continue;
       }
       if (input.type !== null && note.type !== input.type) {
+        continue;
+      }
+      if (input.status !== null && note.status !== input.status) {
         continue;
       }
       if (input.tag !== null && !note.tags.includes(input.tag)) {
@@ -652,6 +658,7 @@ function readList(options: unknown): {
   readonly open: boolean;
   readonly done: boolean;
   readonly type: NoteType | null;
+  readonly status: NoteStatus | null;
   readonly tag: string | null;
   readonly priority: string | null;
   readonly dueOn: string | null;
@@ -666,6 +673,10 @@ function readList(options: unknown): {
   }
   const typeValue = optionalString(record.type);
   if (typeValue !== undefined && !isNoteType(typeValue)) {
+    throw new GavetaError('E_ARG_INVALID');
+  }
+  const statusValue = optionalString(record.status);
+  if (statusValue !== undefined && !isNoteStatus(statusValue)) {
     throw new GavetaError('E_ARG_INVALID');
   }
   const tag = optionalString(record.tag) ?? null;
@@ -683,6 +694,7 @@ function readList(options: unknown): {
     open,
     done,
     type: typeValue ?? null,
+    status: statusValue ?? null,
     tag,
     priority,
     dueOn,
