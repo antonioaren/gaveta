@@ -37,6 +37,7 @@ describe('NoteRenderFrame', () => {
       { locale: 'es' },
     );
     const first = iframeElement();
+    expect(first.getAttribute('sandbox')).toBe('allow-scripts');
     expect(parseReloadGenerationFromIframeSrc(first.src)).toBe(1);
 
     act(() => {

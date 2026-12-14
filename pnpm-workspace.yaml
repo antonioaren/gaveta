@@ -4,7 +4,7 @@ packages:
   - 'fixtures'
 
 catalog:
-  typescript: 7.0.2
+  typescript: npm:@typescript/typescript6@6.0.2
   vitest: 5.1.2
   '@vitest/coverage-v8': 5.1.2
   '@types/node': 26.6.12

@@ -50,6 +50,13 @@ it('serves the built web shell without a token and applies a strict app CSP', as
     const asset = await requestLocal(port, '/assets/app.js');
     expect(asset.status).toBe(200);
     expect(asset.body).toContain('console.log');
+    expect(String(asset.headers['content-type'])).toMatch(/javascript/);
+
+    const traversal = await requestLocal(port, '/assets/../index.html');
+    expect(traversal.status).toBeGreaterThanOrEqual(400);
+
+    const outside = await requestLocal(port, '/assets/..%2findex.html');
+    expect(outside.status).toBeGreaterThanOrEqual(400);
 
     await server.close();
   });

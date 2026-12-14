@@ -25,7 +25,7 @@ export function silenceSqliteExperimentalWarning(): void {
     if (event === 'warning' && isSqliteExperimentalWarning(args[0])) {
       return false;
     }
-    return Reflect.apply(original, this, [event, ...args]) as boolean;
+    return original.call(this, event, ...args);
   } as typeof process.emit;
 }
 
