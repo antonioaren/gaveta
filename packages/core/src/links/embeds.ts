@@ -4,14 +4,8 @@ import { serializeOuter } from 'parse5';
 import { DEFAULT_LOCALE, formatMessage, type Locale } from '@gaveta/i18n';
 import { isUlid } from '../contract.ts';
 import { normalizeNote } from '../normalize.ts';
-import {
-  appendFragment,
-  escapeAttr,
-  escapeText,
-  inspectVaultPath,
-  relativeNoteHref,
-} from './path.ts';
-import { notesForId } from './ref.ts';
+import { appendFragment, escapeAttr, escapeText, relativeNoteHref } from './path.ts';
+import { isValidSectionAnchor, notesForId } from './ref.ts';
 import type { VaultIndex } from '../sqlite/store.ts';
 
 type ParseChild = DefaultTreeAdapterMap['childNode'];
@@ -63,7 +57,7 @@ export function replaceEmbedsWithLinks(
     if (targetId === null || !isUlid(targetId)) {
       return;
     }
-    if (sectionId !== null && !isSafeSectionId(sectionId)) {
+    if (sectionId !== null && !isValidSectionAnchor(sectionId)) {
       replacements.push({
         start: location.startOffset,
         end: location.endOffset,
@@ -124,7 +118,7 @@ async function resolveEmbedReplacement(
   if (!isUlid(hit.targetId)) {
     return '';
   }
-  if (hit.sectionId !== null && !isSafeSectionId(hit.sectionId)) {
+  if (hit.sectionId !== null && !isValidSectionAnchor(hit.sectionId)) {
     return embedFallbackMarkup(
       'W_EMBED_SECTION_MISSING',
       {
@@ -287,17 +281,6 @@ function findSectionElement(article: ParseElement, sectionId: string): ParseElem
     }
   });
   return match;
-}
-
-function isSafeSectionId(value: string): boolean {
-  if (value.length === 0 || value.length > 120) {
-    return false;
-  }
-  const inspected = inspectVaultPath(value);
-  if (!inspected.ok) {
-    return false;
-  }
-  return inspected.path === value && !value.includes('..');
 }
 
 function trimmedAttr(element: ParseElement, name: string): string | null {

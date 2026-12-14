@@ -5,6 +5,7 @@ import {
   EXIT_CODES,
   GAVETA_DIRECTORY,
   GAVETA_VAULT_ENV,
+  bundledWorkflowTemplatePaths,
   createDefaultVaultConfig,
   writeVaultConfig,
 } from '@gaveta/core';
@@ -111,6 +112,7 @@ it('prints a Spanish init envelope and leaves an existing note untouched', async
           '.gaveta/templates/dashboard.html',
           '.gaveta/templates/design.html',
           '.gaveta/templates/artifact.html',
+          ...bundledWorkflowTemplatePaths(),
         ],
         preserved: [],
         agentInstructions: [],
@@ -140,6 +142,7 @@ it('prints a Spanish init envelope and leaves an existing note untouched', async
           '.gaveta/templates/dashboard.html',
           '.gaveta/templates/design.html',
           '.gaveta/templates/artifact.html',
+          ...bundledWorkflowTemplatePaths(),
         ],
         agentInstructions: [],
       },

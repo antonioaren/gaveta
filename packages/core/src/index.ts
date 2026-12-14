@@ -14,6 +14,8 @@ export {
   INLINE_STYLE_ATTRIBUTE,
   LINKS,
   NOTE_TYPES,
+  NOTE_STATUSES,
+  DEFAULT_NOTE_STATUS,
   NOTE_TYPE_STRUCTURES,
   REMOTE_RESOURCE_POLICY,
   SUGGESTED_REL,
@@ -31,6 +33,7 @@ export {
   isIso8601,
   isJavascriptUrl,
   isNoteType,
+  isNoteStatus,
   isRemoteUrl,
   isSuggestedRel,
   isTaskPriority,
@@ -76,6 +79,7 @@ export type {
   ElementGroup,
   ElementPlace,
   NoteType,
+  NoteStatus,
   NoteTypeStructure,
 } from './contract.ts';
 
@@ -124,6 +128,8 @@ export type {
   VaultValidation,
 } from './validate.ts';
 
+export { AGENT_LOG_PATH, AGENT_LOG_ROTATED_PATH, VAULT_CONFIG_PATH } from './vault/constants.ts';
+
 export {
   GAVETA_DIRECTORY,
   GAVETA_VAULT_ENV,
@@ -139,10 +145,13 @@ export { writeAtomic, writeAtomicBuffer } from './vault/atomic.ts';
 
 export {
   createDefaultVaultConfig,
+  DEFAULT_AGENT_LOG_MAX_BYTES,
   parseVaultConfig,
   readVaultConfig,
+  resolveAgentLogSettings,
   writeVaultConfig,
   type VaultConfig,
+  type VaultConfigAgentLog,
 } from './vault/config.ts';
 
 export { DEFAULT_THEME_CSS } from './theme/theme.ts';
@@ -349,6 +358,17 @@ export { initVault } from './vault/init.ts';
 export type { AgentInstructionResult, InitVaultOptions, InitVaultResult } from './vault/init.ts';
 
 export {
+  BUNDLED_WORKFLOW_TEMPLATE_IDS,
+  BUNDLED_WORKFLOW_TEMPLATES,
+  bundledWorkflowTemplatePaths,
+  readWorkflowTemplateBody,
+  workflowTemplateRelativePath,
+  writeDefaultWorkflowTemplates,
+  WORKFLOW_TEMPLATES_DIRECTORY,
+  type WorkflowTemplateId,
+} from './vault/workflow-templates.ts';
+
+export {
   AGENT_INSTRUCTION_TARGETS,
   agentInstructionRelativePath,
   expandAgentInstructionTargets,
@@ -513,6 +533,7 @@ export {
   createNote,
   editNote,
   editNoteMeta,
+  patchNote,
   linkNote,
   noteContentHash,
   readNote,

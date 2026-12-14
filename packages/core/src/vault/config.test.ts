@@ -4,8 +4,10 @@ import { expect, it } from 'vitest';
 import { formatDiagnostic, GavetaError } from '../errors.ts';
 import {
   createDefaultVaultConfig,
+  DEFAULT_AGENT_LOG_MAX_BYTES,
   parseVaultConfig,
   readVaultConfig,
+  resolveAgentLogSettings,
   writeVaultConfig,
 } from './config.ts';
 import { withTemp } from './fixture.ts';
@@ -32,6 +34,30 @@ function expectInvalid(value: unknown, detail: string): void {
   );
 }
 
+it('parses agentLog settings with defaults when omitted', () => {
+  const parsed = parseVaultConfig(defaultConfig);
+  expect(resolveAgentLogSettings(parsed)).toEqual({
+    enabled: true,
+    maxBytes: DEFAULT_AGENT_LOG_MAX_BYTES,
+  });
+  expect(
+    resolveAgentLogSettings(
+      parseVaultConfig({
+        ...defaultConfig,
+        agentLog: { enabled: false, maxBytes: 4096 },
+      }),
+    ),
+  ).toEqual({ enabled: false, maxBytes: 4096 });
+  expectInvalid(
+    { ...defaultConfig, agentLog: { enabled: 'no' } },
+    'agentLog.enabled tiene que ser booleano',
+  );
+  expectInvalid(
+    { ...defaultConfig, agentLog: { enabled: true, maxBytes: 0 } },
+    'agentLog.maxBytes tiene que ser un entero positivo',
+  );
+});
+
 it('returns a fresh default config each call', () => {
   const first = createDefaultVaultConfig();
   expect(first).toEqual(defaultConfig);
@@ -47,11 +73,11 @@ it('rejects shapes that are not the vault config', () => {
   expectInvalid('{}', 'la raíz tiene que ser un objeto');
   expectInvalid(
     { rel: defaultConfig.rel },
-    'tiene que tener exactamente las claves rel y remoteAllowlist (assetsVersion y assets son opcionales)',
+    'tiene que tener exactamente las claves rel y remoteAllowlist (assetsVersion, assets y agentLog son opcionales)',
   );
   expectInvalid(
     { ...defaultConfig, extra: true },
-    'tiene que tener exactamente las claves rel y remoteAllowlist (assetsVersion y assets son opcionales)',
+    'tiene que tener exactamente las claves rel y remoteAllowlist (assetsVersion, assets y agentLog son opcionales)',
   );
   expectInvalid({ rel: null, remoteAllowlist: [] }, 'rel tiene que ser un objeto');
   expectInvalid(

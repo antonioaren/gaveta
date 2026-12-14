@@ -6,12 +6,14 @@ import { ensureCodeEditorShadowMount } from './code-editor-shadow.ts';
 import { runCodeEditorPaletteCommand } from './code-editor-palette-commands.ts';
 import { setActiveCodeEditorHost } from './code-editor-host.ts';
 import { createCodeEditorExtensions } from './create-code-editor-extensions.ts';
+import { scrollCodeEditorToSectionId } from './scroll-code-editor-to-section.ts';
 import { useI18n } from '../../i18n/useI18n.ts';
 import type { MessageKey } from '@gaveta/i18n';
 
 export interface CodeNoteEditorProps {
   readonly initialValue: string;
   readonly notePath: string;
+  readonly scrollToSectionId?: string | null;
   readonly onChange: (value: string) => void;
   readonly onSaveRequest: () => void;
   readonly onFormatError?: (messageKey: MessageKey) => void;
@@ -21,6 +23,7 @@ export interface CodeNoteEditorProps {
 export function CodeNoteEditor({
   initialValue,
   notePath,
+  scrollToSectionId = null,
   onChange,
   onSaveRequest,
   onFormatError,
@@ -138,6 +141,17 @@ export function CodeNoteEditor({
     // `initialValue` is only the document at mount time. Parent updates from `onChange` must not
     // recreate the view (that raced e2e and macOS CI). `NoteCodeMode` bumps `key` to remount.
   }, [locale, notePath, readOnly]);
+
+  useEffect(() => {
+    if (scrollToSectionId === null) {
+      return;
+    }
+    const view = viewRef.current;
+    if (view === null) {
+      return;
+    }
+    scrollCodeEditorToSectionId(view, scrollToSectionId);
+  }, [scrollToSectionId, initialValue]);
 
   return (
     <div

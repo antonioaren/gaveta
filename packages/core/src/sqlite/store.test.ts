@@ -41,6 +41,7 @@ function noteHtml(options: {
   readonly aliases?: string;
   readonly tags?: string;
   readonly type?: string;
+  readonly status?: string;
   readonly extra?: string;
 }): string {
   const id = options.id === undefined ? NOTE_A : options.id;
@@ -55,6 +56,9 @@ function noteHtml(options: {
   }
   if (options.aliases !== undefined) {
     head.push(`<meta name="gaveta:aliases" content="${options.aliases}">`);
+  }
+  if (options.status !== undefined) {
+    head.push(`<meta name="gaveta:status" content="${options.status}">`);
   }
   return `<!doctype html><html lang="es"><head>${head.join('')}</head><body><article><h1>${options.title}</h1>${options.extra ?? ''}<p>${options.body}</p></article></body></html>`;
 }
@@ -349,7 +353,8 @@ it('keeps a healthy cache across open and migrates version 1 in place', async ()
     const migrated = await openVaultIndex(root);
     try {
       expect(migrated.recovery()).toBeNull();
-      expect(migrated.schemaVersion).toBe(2);
+      expect(migrated.schemaVersion).toBe(3);
+      expect(migrated.note('a.html')?.status).toBe('none');
       expect(migrated.note('a.html')).toMatchObject({
         title: 'Título raro',
         titleFolded: 'titulo raro',
@@ -499,6 +504,33 @@ it('indexes the malicious fixture without leaving the vault', async () => {
   });
 });
 
+it('indexes gaveta:status and filters search results by status', async () => {
+  await withTemp(async (parent) => {
+    const root = await makeVault(parent);
+    await writeNote(
+      root,
+      'activa.html',
+      noteHtml({ title: 'Activa', id: NOTE_A, body: 'activa sqlite', status: 'active' }),
+    );
+    await writeNote(
+      root,
+      'otra.html',
+      noteHtml({ title: 'Otra', id: NOTE_B, body: 'otra sqlite' }),
+    );
+    await withIndex(root, async (index) => {
+      await index.rebuild();
+      expect(index.note('activa.html')?.status).toBe('active');
+      expect(index.note('otra.html')?.status).toBe('none');
+      expect(index.search('sqlite', { status: 'active' }).map((hit) => hit.path)).toEqual([
+        'activa.html',
+      ]);
+      expect(index.search('sqlite', { status: 'none' }).map((hit) => hit.path)).toEqual([
+        'otra.html',
+      ]);
+    });
+  });
+});
+
 it('rejects a closed index, a missing vault, bad search arguments, and a damaged row', async () => {
   await withTemp(async (parent) => {
     await expect(openVaultIndex(join(parent, 'missing'))).rejects.toMatchObject({
@@ -515,6 +547,8 @@ it('rejects a closed index, a missing vault, bad search arguments, and a damaged
     expect(() => index.search('sqlite', { tag: ' ' })).toThrow(GavetaError);
     const badType: SearchOptions = { type: 'page' as 'doc' };
     expect(() => index.search('sqlite', badType)).toThrow(GavetaError);
+    const badStatus: SearchOptions = { status: 'archived' as 'none' };
+    expect(() => index.search('sqlite', badStatus)).toThrow(GavetaError);
     expect(() => index.search('sqlite OR "')).toThrow(GavetaError);
     expect(index.notes()).toHaveLength(1);
     expect(() => index.notesById('')).toThrow(GavetaError);

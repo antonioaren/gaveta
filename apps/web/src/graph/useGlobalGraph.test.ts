@@ -41,6 +41,7 @@ function emitMessage(socket: MockSocket, payload: unknown): void {
 
 const emptyFilters = {
   type: null,
+  status: null,
   tag: null,
   rel: null,
   folder: null,

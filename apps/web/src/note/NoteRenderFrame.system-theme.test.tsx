@@ -53,7 +53,13 @@ describe('NoteRenderFrame system theme', () => {
   it('re-posts gaveta:theme to the iframe when OS color scheme changes in system mode', () => {
     const postMessage = vi.fn();
     renderWithI18n(
-      <NoteRenderFrame noteId="01NOTE" title="Note" reloadGeneration={0} onIframeWindow={noop} />,
+      <NoteRenderFrame
+        noteId="01NOTE"
+        title="Note"
+        reloadGeneration={0}
+        scrollSectionId={null}
+        onIframeWindow={noop}
+      />,
       { locale: 'en' },
     );
 
