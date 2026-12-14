@@ -16,7 +16,9 @@ import {
 import { useNewNoteDialog } from '../new-note/useNewNoteDialog.ts';
 import { ghostCreateCommand } from './ghost-create-command.ts';
 import { useI18n } from '../i18n/useI18n.ts';
+import { noteStatusMessageKey } from '../i18n/note-status-label.ts';
 import { noteTypeMessageKey } from '../i18n/note-type-label.ts';
+import type { NoteLifecycleStatus } from '../api/types.ts';
 import type { CreateNoteType } from '../new-note/note-types.ts';
 import { GRAPH_LEGEND_ENTRIES, graphNodeCssClass } from './graph-node-style.ts';
 import { useForceLayout } from './useForceLayout.ts';
@@ -27,9 +29,18 @@ const LAYOUT_HEIGHT = 800;
 
 const FILTER_TYPES: readonly CreateNoteType[] = ['doc', 'slides', 'todo'];
 
+const FILTER_STATUSES: readonly NoteLifecycleStatus[] = [
+  'none',
+  'active',
+  'on-hold',
+  'completed',
+  'dropped',
+];
+
 function emptyFilters(): GraphFilterState {
   return {
     type: null,
+    status: null,
     tag: null,
     rel: null,
     folder: null,
@@ -152,6 +163,28 @@ export function GlobalGraphView() {
               {FILTER_TYPES.map((type) => (
                 <option key={type} value={type}>
                   {t(noteTypeMessageKey(type))}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span className="field__label">{t('web.graph.field.status')}</span>
+            <select
+              className="field__control ui-select"
+              data-testid="graph-filter-status"
+              value={filters.status ?? ''}
+              onChange={(event) => {
+                const value = event.target.value;
+                setFilters((current) => ({
+                  ...current,
+                  status: value.length === 0 ? null : value,
+                }));
+              }}
+            >
+              <option value="">{t('web.common.allMasculine')}</option>
+              {FILTER_STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {t(noteStatusMessageKey(status))}
                 </option>
               ))}
             </select>

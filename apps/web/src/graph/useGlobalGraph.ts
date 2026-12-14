@@ -10,6 +10,7 @@ const LIVE_REFRESH_DEBOUNCE_MS = 250;
 function serverFilters(filters: GraphFilterState): GraphFilterState {
   return {
     type: filters.type,
+    status: filters.status,
     tag: filters.tag,
     rel: filters.rel,
     folder: filters.folder,

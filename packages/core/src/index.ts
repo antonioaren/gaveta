@@ -14,6 +14,8 @@ export {
   INLINE_STYLE_ATTRIBUTE,
   LINKS,
   NOTE_TYPES,
+  NOTE_STATUSES,
+  DEFAULT_NOTE_STATUS,
   NOTE_TYPE_STRUCTURES,
   REMOTE_RESOURCE_POLICY,
   SUGGESTED_REL,
@@ -31,6 +33,7 @@ export {
   isIso8601,
   isJavascriptUrl,
   isNoteType,
+  isNoteStatus,
   isRemoteUrl,
   isSuggestedRel,
   isTaskPriority,
@@ -76,6 +79,7 @@ export type {
   ElementGroup,
   ElementPlace,
   NoteType,
+  NoteStatus,
   NoteTypeStructure,
 } from './contract.ts';
 

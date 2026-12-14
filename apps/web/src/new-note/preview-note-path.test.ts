@@ -9,6 +9,7 @@ function note(path: string): NoteListItem {
     title: path,
     type: 'doc',
     tags: [],
+    status: 'none',
     aliases: [],
   };
 }

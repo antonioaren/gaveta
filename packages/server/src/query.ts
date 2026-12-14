@@ -5,9 +5,11 @@ import {
   SEARCH_DEFAULT_LIMIT,
   SEARCH_MAX_LIMIT,
   isIso8601,
+  isNoteStatus,
   isNoteType,
   isTaskPriority,
   type GraphFilters,
+  type NoteStatus,
   type NoteType,
   type SearchOptions,
 } from '@gaveta/core';
@@ -38,16 +40,29 @@ export function readReadAs(value: string | undefined): 'html' | 'text' | 'outlin
 
 export function readGraphFilters(query: {
   type?: string;
+  status?: string;
   tag?: string;
   rel?: string;
   folder?: string;
 }): GraphFilters {
-  const filters: { type?: NoteType; tag?: string; rel?: string; folder?: string } = {};
+  const filters: {
+    type?: NoteType;
+    status?: NoteStatus;
+    tag?: string;
+    rel?: string;
+    folder?: string;
+  } = {};
   if (query.type !== undefined) {
     if (!isNoteType(query.type)) {
       throw new GavetaError('E_ARG_INVALID');
     }
     filters.type = query.type;
+  }
+  if (query.status !== undefined) {
+    if (!isNoteStatus(query.status)) {
+      throw new GavetaError('E_ARG_INVALID');
+    }
+    filters.status = query.status;
   }
   if (query.tag !== undefined) {
     if (query.tag.trim().length === 0 || query.tag !== query.tag.trim()) {
@@ -147,14 +162,28 @@ export function readSearchTag(value: string | undefined): string | null {
   return value;
 }
 
+export function readSearchStatus(value: string | undefined): NoteStatus | null {
+  if (value === undefined) {
+    return null;
+  }
+  if (!isNoteStatus(value)) {
+    throw new GavetaError('E_ARG_INVALID');
+  }
+  return value;
+}
+
 export function toSearchOptions(
   type: NoteType | null,
+  status: NoteStatus | null,
   tag: string | null,
   limit: number,
 ): SearchOptions {
-  const options: { type?: NoteType; tag?: string; limit?: number } = { limit };
+  const options: { type?: NoteType; status?: NoteStatus; tag?: string; limit?: number } = { limit };
   if (type !== null) {
     options.type = type;
+  }
+  if (status !== null) {
+    options.status = status;
   }
   if (tag !== null) {
     options.tag = tag;
@@ -172,6 +201,7 @@ export interface TaskListQueryOptions {
   readonly open?: boolean;
   readonly done?: boolean;
   readonly type?: NoteType;
+  readonly status?: NoteStatus;
   readonly tag?: string;
   readonly priority?: string;
   readonly dueOn?: string;
@@ -184,6 +214,7 @@ export function readTaskListQuery(query: {
   readonly open?: string;
   readonly done?: string;
   readonly type?: string;
+  readonly status?: string;
   readonly tag?: string;
   readonly priority?: string;
   readonly dueOn?: string;
@@ -200,6 +231,7 @@ export function readTaskListQuery(query: {
     open?: boolean;
     done?: boolean;
     type?: NoteType;
+    status?: NoteStatus;
     tag?: string;
     priority?: string;
     dueOn?: string;
@@ -220,6 +252,13 @@ export function readTaskListQuery(query: {
       throw new GavetaError('E_ARG_INVALID');
     }
     options.type = query.type;
+  }
+  if (query.status !== undefined) {
+    const status = readSearchStatus(query.status);
+    if (status === null) {
+      throw new GavetaError('E_ARG_INVALID');
+    }
+    options.status = status;
   }
   if (query.tag !== undefined) {
     const tag = readSearchTag(query.tag);

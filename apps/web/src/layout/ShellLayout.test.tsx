@@ -54,6 +54,7 @@ it('REQ-APP-01: renders the three-column shell in Spanish', async () => {
                   title: 'Demo',
                   type: 'doc',
                   tags: ['alpha'],
+                  status: 'none',
                   aliases: [],
                 },
               ],

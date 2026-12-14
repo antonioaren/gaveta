@@ -10,6 +10,12 @@ const TASK_INVALID_ERROR = 'E_TASK_INVALID' satisfies DiagnosticCode;
 export const NOTE_TYPES = ['doc', 'slides', 'todo', 'dashboard', 'design', 'artifact'] as const;
 export type NoteType = (typeof NOTE_TYPES)[number];
 
+/** Lifecycle state in optional `gaveta:status` meta. Absent meta means `none`. */
+export const NOTE_STATUSES = ['none', 'active', 'on-hold', 'completed', 'dropped'] as const;
+export type NoteStatus = (typeof NOTE_STATUSES)[number];
+
+export const DEFAULT_NOTE_STATUS = 'none' satisfies NoteStatus;
+
 export const TASK_PRIORITIES = ['low', 'medium', 'high'] as const;
 
 export const SUGGESTED_REL = [
@@ -52,6 +58,7 @@ export const DOCUMENT_SHELL = {
   optionalMeta: [
     'gaveta:tags',
     'gaveta:aliases',
+    'gaveta:status',
     'gaveta:updated',
     'gaveta:artifact-cdn',
     'gaveta:mermaid',
@@ -435,6 +442,10 @@ export type ElementPlace = 'body' | 'shell' | 'forbidden' | 'unknown';
 
 export function isNoteType(value: string): value is NoteType {
   return (NOTE_TYPES as readonly string[]).includes(value);
+}
+
+export function isNoteStatus(value: string): value is NoteStatus {
+  return (NOTE_STATUSES as readonly string[]).includes(value);
 }
 
 export function isAllowedBodyElement(name: string): boolean {
