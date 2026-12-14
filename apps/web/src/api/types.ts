@@ -5,11 +5,14 @@ export interface ApiEnvelope<T> {
   readonly warnings?: readonly unknown[];
 }
 
+export type NoteLifecycleStatus = 'none' | 'active' | 'on-hold' | 'completed' | 'dropped';
+
 export interface NoteListItem {
   readonly id: string | null;
   readonly path: string;
   readonly title: string;
-  readonly type: 'doc' | 'slides' | 'todo' | null;
+  readonly type: 'doc' | 'slides' | 'todo' | 'dashboard' | 'design' | 'artifact' | null;
+  readonly status: NoteLifecycleStatus;
   readonly tags: readonly string[];
   readonly aliases: readonly string[];
 }

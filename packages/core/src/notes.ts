@@ -11,7 +11,16 @@ import type { Dirent } from 'node:fs';
 import { parse } from 'parse5';
 import type { DefaultTreeAdapterMap } from 'parse5';
 import { ARTIFACT_CDN_META } from './artifact.ts';
-import { allocateSlug, isIso8601, isNoteType, isUlid, slugify, type NoteType } from './contract.ts';
+import {
+  allocateSlug,
+  isIso8601,
+  isNoteStatus,
+  isNoteType,
+  isUlid,
+  slugify,
+  type NoteStatus,
+  type NoteType,
+} from './contract.ts';
 import {
   GavetaError,
   isErrorCode,
@@ -83,7 +92,7 @@ const CREATE_KEYS = [
 const READ_KEYS = ['vaultRoot', 'ref', 'as', 'locale'] as const;
 const EDIT_KEYS = ['vaultRoot', 'ref', 'html', 'section', 'mode', 'ifMatch', 'scope'] as const;
 const FOLDER_CREATE_KEYS = ['vaultRoot', 'folder'] as const;
-const META_KEYS = ['vaultRoot', 'ref', 'tags', 'aliases', 'ifMatch'] as const;
+const META_KEYS = ['vaultRoot', 'ref', 'tags', 'aliases', 'status', 'ifMatch'] as const;
 type EditScope = 'article' | 'document';
 const LINK_KEYS = ['vaultRoot', 'from', 'to', 'rel', 'text', 'section', 'ifMatch'] as const;
 
@@ -438,7 +447,7 @@ export async function editNoteMeta(options: unknown): Promise<EditNoteResult> {
     const target = resolveRef(session.index, input.ref);
     const original = await readVaultText(session.root, target.path);
     assertMatch(noteContentHash(original), input.ifMatch);
-    const patched = patchOptionalMeta(original, input.tags, input.aliases);
+    const patched = patchOptionalMeta(original, input.tags, input.aliases, input.status);
     const resolved = resolveFor(session, patched, target.path);
     const resolveGate = gate(resolved.errors);
     if (!resolveGate.ok) {
@@ -1616,12 +1625,14 @@ function readMetaEdit(options: unknown): {
   readonly ref: string;
   readonly tags: readonly string[] | undefined;
   readonly aliases: readonly string[] | undefined;
+  readonly status: NoteStatus | undefined;
   readonly ifMatch: string | undefined;
 } {
   const record = readRecord(options, META_KEYS);
   const hasTags = Object.hasOwn(record, 'tags');
   const hasAliases = Object.hasOwn(record, 'aliases');
-  if (!hasTags && !hasAliases) {
+  const hasStatus = Object.hasOwn(record, 'status');
+  if (!hasTags && !hasAliases && !hasStatus) {
     throw new GavetaError('E_ARG_INVALID');
   }
   const ifMatch = optionalString(record.ifMatch);
@@ -1633,6 +1644,7 @@ function readMetaEdit(options: unknown): {
     ref: requiredString(record.ref),
     tags: hasTags ? readNameList(record.tags) : undefined,
     aliases: hasAliases ? readNameList(record.aliases) : undefined,
+    status: hasStatus ? readNoteStatus(record.status) : undefined,
     ifMatch,
   };
 }
@@ -1708,6 +1720,13 @@ function folderPath(folder: string | undefined): string {
     throw new GavetaError('E_PATH_OUTSIDE_VAULT');
   }
   return inspected.path;
+}
+
+function readNoteStatus(value: unknown): NoteStatus {
+  if (typeof value !== 'string' || !isNoteStatus(value)) {
+    throw new GavetaError('E_ARG_INVALID');
+  }
+  return value;
 }
 
 function readNameList(value: unknown): string[] {

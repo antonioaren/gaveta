@@ -25,7 +25,7 @@ Each note is a full HTML document:
 - **`<title>`** — display title; drives slug filename  
 - **`gaveta:id`** — ULID (stable identity)  
 - **`gaveta:type`** — `doc`, `slides`, `todo`, `dashboard`, `design`, `artifact`, …  
-- Optional: **`gaveta:tags`**, **`gaveta:aliases`**, **`gaveta:created`**, **`gaveta:updated`**  
+- Optional: **`gaveta:tags`**, **`gaveta:aliases`**, **`gaveta:status`** (`none`, `active`, `on-hold`, `completed`, `dropped`; absent meta means `none`), **`gaveta:created`**, **`gaveta:updated`**  
 - **`<link rel="stylesheet">`** — relative path to **`.gaveta/theme.css`** (CLI maintains depth)
 
 Authoring rules (elements, components, security) are defined in the contract — run **`gaveta guide`**.

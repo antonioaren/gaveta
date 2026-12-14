@@ -551,6 +551,17 @@
   gap: 2px;
 }
 
+.explorer__note-status {
+  flex-shrink: 0;
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  margin-left: auto;
+  padding-left: 0.35rem;
+}
+
 .explorer__note-title {
   overflow: hidden;
   text-overflow: ellipsis;

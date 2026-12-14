@@ -46,6 +46,7 @@ it('resolves path to ULID from the notes list', () => {
       title: 'Sin id',
       type: 'doc',
       tags: [],
+      status: 'none',
       aliases: [],
     },
   ];
@@ -94,6 +95,7 @@ it('returns a Spanish error when the note has no indexed id', async () => {
       title: 'Sin id',
       type: 'doc',
       tags: [],
+      status: 'none',
       aliases: [],
     },
   ];

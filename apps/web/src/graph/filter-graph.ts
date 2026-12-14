@@ -4,6 +4,7 @@ import { splitNotePath } from '../explorer/build-tree.ts';
 
 export interface GraphFilterState {
   readonly type: string | null;
+  readonly status: string | null;
   readonly tag: string | null;
   readonly rel: string | null;
   readonly folder: string | null;
@@ -20,6 +21,9 @@ export function buildGraphApiPath(filters: GraphFilterState): string {
   const params = new URLSearchParams();
   if (filters.type !== null && filters.type.length > 0) {
     params.set('type', filters.type);
+  }
+  if (filters.status !== null && filters.status.length > 0) {
+    params.set('status', filters.status);
   }
   if (filters.tag !== null && filters.tag.length > 0) {
     params.set('tag', filters.tag);
