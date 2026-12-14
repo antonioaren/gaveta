@@ -5,5 +5,6 @@
 - `typescript-eslint@8.75` adds `@typescript-eslint/no-unsafe-class-instance-assignment` hits when `sendError` took `ws.WebSocket` but Fastify's handler socket is not typed as that class — use a small structural `VaultWsSocket` interface in `websocket.ts`.
 - ESLint on the full monorepo can spike memory with `projectService: true`; set workflow `NODE_OPTIONS=--max-old-space-size=4096` (macOS lint was OOM at ~2GB heap).
 - `write-api.parity.test.ts` should call routes through `server.app.inject()` without `listen()` — `listen()` awaits chokidar `whenReady()`, which can exceed the 20s per-test limit on **node-min** under parallel load.
+- `folder rm via API matches CLI removal` only needs mkdir/new on the API vault, then `cloneVault` for CLI parity — drop mention seeds and `reindex` (they were copy-paste and cost several seconds on CI).
 - Pin **`jsdom` to 27.0.0** in root `devDependencies` and `pnpm.overrides` so Vitest resolves a single copy; otherwise optional `jsdom@31` peers create two `vitest@5` instances and snapshots fail with `SnapshotClient.setup()`.
 - Code mode renders inside an **open shadow root**; token colours use `--gaveta-cm-*` on `:host` and `adoptedStyleSheets`, not `.cm-line span` children — Playwright e2e should assert theme wiring + HTML in `.cm-content`, not span counts.

@@ -419,13 +419,7 @@ it('folder mv via API matches CLI bytes', async () => {
 
 it('folder rm via API matches CLI removal', async () => {
   await withVaultCopy(async (vaultRoot) => {
-    const cliVault = cloneVault(vaultRoot, 'cli-folder-rm');
-    seedMentionParityNotes(vaultRoot);
-    seedMentionParityNotes(cliVault);
-    reindex(vaultRoot);
-    reindex(cliVault);
     gaveta(vaultRoot, ['mkdir', 'paridad/aislado', '--if-match', ABSENT_NOTE_HASH, '--json']);
-    gaveta(cliVault, ['mkdir', 'paridad/aislado', '--if-match', ABSENT_NOTE_HASH, '--json']);
     gaveta(vaultRoot, [
       'new',
       'Solo Aislado',
@@ -435,9 +429,7 @@ it('folder rm via API matches CLI removal', async () => {
       'paridad/aislado',
       '--json',
     ]);
-    gaveta(cliVault, ['new', 'Solo Aislado', '--type', 'doc', '--in', 'paridad/aislado', '--json']);
-    reindex(vaultRoot);
-    reindex(cliVault);
+    const cliVault = cloneVault(vaultRoot, 'cli-folder-rm');
     const token = 'parity-folder-rm';
     const server = createGavetaServer({ vaultRoot, port: GAVETA_SERVE_DEFAULT_PORT, token });
     const api = await postJson(
