@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Vitrina — plan de implementación</title>
+    <meta name="gaveta:id" content="01M5HGV8800000000000000104" />
+    <meta name="gaveta:type" content="doc" />
+    <meta name="gaveta:tags" content="vitrina, workflow, plantilla" />
+    <meta name="gaveta:created" content="2026-10-22T12:00:00Z" />
+    <meta name="gaveta:updated" content="2026-10-22T12:00:00Z" />
+    <link rel="stylesheet" href=".gaveta/theme.css" />
+  </head>
+  <body>
+    <article>
+      <header class="note-header">
+        <span class="note-type">Documento</span>
+        <h1>Plan de implementación (ejemplo)</h1>
+        <p class="note-meta">Plantilla <code>workflow/implementation-plan.es.html</code></p>
+      </header>
+      <section id="objetivo">
+        <h2>Objetivo</h2>
+        <p>Añadir plantillas de flujo de agente al vault sin sobrescribir personalizaciones.</p>
+      </section>
+      <section id="contexto">
+        <h2>Contexto</h2>
+        <p>
+          Una nota por tarea; los agentes rellenan secciones fijas antes de codificar. Ver
+          <a href="vitrina-workflow-exploracion.html" data-g-to="01M5HGV8800000000000000106"
+            >exploración previa</a
+          >.
+        </p>
+      </section>
+      <section id="plan">
+        <h2>Plan</h2>
+        <ol>
+          <li>Instalar plantillas en <code>gaveta init</code>.</li>
+          <li>Validar HTML contra el contrato.</li>
+        </ol>
+      </section>
+      <section id="riesgos">
+        <h2>Riesgos y mitigaciones</h2>
+        <ul>
+          <li>Colisiones con otros agentes — acotar archivos tocados.</li>
+        </ul>
+      </section>
+      <section id="aceptacion">
+        <h2>Criterios de aceptación</h2>
+        <ul>
+          <li>El vault nuevo incluye las seis variantes <code>en</code>/<code>es</code>.</li>
+        </ul>
+      </section>
+    </article>
+  </body>
+</html>

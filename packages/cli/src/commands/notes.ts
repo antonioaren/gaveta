@@ -452,6 +452,7 @@ function presentRead(note: ReadNoteResult): Record<string, unknown> {
     type: note.type,
     hash: note.hash,
     as: note.as,
+    ...(note.section === undefined ? {} : { section: note.section }),
   };
   if (note.as === 'html') {
     return { ...base, html: note.html };

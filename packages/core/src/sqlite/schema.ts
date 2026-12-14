@@ -4,7 +4,7 @@ import { GAVETA_DIRECTORY } from '../vault/constants.ts';
 import { cellText, cellTextOrNull } from './rows.ts';
 
 /** Cache schema. Files stay the source of truth; this number only versions the cache. */
-export const INDEX_SCHEMA_VERSION = 2;
+export const INDEX_SCHEMA_VERSION = 3;
 
 export const INDEX_FILE_NAME = 'index.sqlite';
 
@@ -122,9 +122,11 @@ const SCHEMA_V2 = [
   )`,
 ] as const;
 
+const SCHEMA_V3 = ["ALTER TABLE notes ADD COLUMN status TEXT NOT NULL DEFAULT 'none'"] as const;
+
 export const INSERT_NOTE = `INSERT INTO notes (
-  path, id, title, title_folded, type, created, updated, tags, plain_text, content_hash, mtime_ms, size_bytes
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+  path, id, title, title_folded, type, status, created, updated, tags, plain_text, content_hash, mtime_ms, size_bytes
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
 
 export const INSERT_ALIAS = 'INSERT INTO aliases (path, alias, alias_folded) VALUES (?, ?, ?)';
 
@@ -165,15 +167,15 @@ DELETE FROM links;
 DELETE FROM aliases;
 DELETE FROM notes;`;
 
-export const SELECT_NOTES = `SELECT path, id, title, title_folded, type, created, updated, tags, plain_text,
+export const SELECT_NOTES = `SELECT path, id, title, title_folded, type, status, created, updated, tags, plain_text,
   content_hash, mtime_ms, size_bytes
   FROM notes ORDER BY path`;
 
-export const SELECT_NOTE = `SELECT path, id, title, title_folded, type, created, updated, tags, plain_text,
+export const SELECT_NOTE = `SELECT path, id, title, title_folded, type, status, created, updated, tags, plain_text,
   content_hash, mtime_ms, size_bytes
   FROM notes WHERE path = ?`;
 
-export const SELECT_NOTES_FOR_ID = `SELECT path, id, title, title_folded, type, created, updated, tags, plain_text,
+export const SELECT_NOTES_FOR_ID = `SELECT path, id, title, title_folded, type, status, created, updated, tags, plain_text,
   content_hash, mtime_ms, size_bytes
   FROM notes WHERE id = ? ORDER BY path`;
 
@@ -214,7 +216,7 @@ export const SELECT_PATHS_FOR_ID = 'SELECT path FROM notes WHERE id = ? ORDER BY
  * Title and alias lookup for the link resolver.
  * The folded key is always a bound `?` parameter, never interpolated.
  */
-export const SELECT_NOTES_FOR_TITLE_FOLD = `SELECT path, id, title, title_folded, type, created, updated, tags, plain_text,
+export const SELECT_NOTES_FOR_TITLE_FOLD = `SELECT path, id, title, title_folded, type, status, created, updated, tags, plain_text,
   content_hash, mtime_ms, size_bytes
   FROM notes WHERE title_folded = ? ORDER BY path`;
 
@@ -236,6 +238,7 @@ FROM fts
 JOIN notes ON notes.path = fts.path
 WHERE fts MATCH ?
   AND (? IS NULL OR notes.type = ?)
+  AND (? IS NULL OR notes.status = ?)
   AND (? IS NULL OR EXISTS (
     SELECT 1 FROM json_each(notes.tags) WHERE json_each.value = ?
   ))
@@ -306,6 +309,10 @@ export function migrateDatabase(
   }
   if (version < 2 && target >= 2) {
     applyVersion2(database);
+    version = 2;
+  }
+  if (version < 3 && target >= 3) {
+    applyVersion3(database);
   }
 }
 
@@ -342,12 +349,30 @@ function applyVersion2(database: DatabaseSync): void {
   }
 }
 
-function setSchemaVersion(database: DatabaseSync, version: 1 | 2): void {
+function applyVersion3(database: DatabaseSync): void {
+  database.exec('BEGIN IMMEDIATE');
+  try {
+    for (const statement of SCHEMA_V3) {
+      database.exec(statement);
+    }
+    setSchemaVersion(database, 3);
+    database.exec('COMMIT');
+  } catch (error) {
+    rollback(database);
+    throw error;
+  }
+}
+
+function setSchemaVersion(database: DatabaseSync, version: 1 | 2 | 3): void {
   if (version === 1) {
     database.exec('PRAGMA user_version = 1');
     return;
   }
-  database.exec('PRAGMA user_version = 2');
+  if (version === 2) {
+    database.exec('PRAGMA user_version = 2');
+    return;
+  }
+  database.exec('PRAGMA user_version = 3');
 }
 
 function rollback(database: DatabaseSync): void {

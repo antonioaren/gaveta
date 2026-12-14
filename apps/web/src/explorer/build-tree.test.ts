@@ -8,6 +8,7 @@ const sample = (path: string, title: string): NoteListItem => ({
   title,
   type: 'doc',
   tags: [],
+  status: 'none',
   aliases: [],
 });
 

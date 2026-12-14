@@ -6,6 +6,11 @@ import { configInvalid, pathOutsideVault, vaultNotFound } from './errors.ts';
 import { hasNodeErrorCode } from './node-error.ts';
 import { isInsideVault, readVaultText, writeVaultText } from './paths.ts';
 
+export interface VaultConfigAgentLog {
+  readonly enabled: boolean;
+  readonly maxBytes?: number;
+}
+
 export interface VaultConfig {
   rel: {
     strict: boolean;
@@ -15,6 +20,20 @@ export interface VaultConfig {
   assetsVersion?: string;
   /** sha256 hex of last gaveta-written content per vault asset path */
   assets?: Record<string, string>;
+  agentLog?: VaultConfigAgentLog;
+}
+
+/** Default cap for `.gaveta/agent-log.jsonl` before rotation to `agent-log.1.jsonl`. */
+export const DEFAULT_AGENT_LOG_MAX_BYTES = 5 * 1024 * 1024;
+
+export function resolveAgentLogSettings(config: VaultConfig): {
+  readonly enabled: boolean;
+  readonly maxBytes: number;
+} {
+  const agentLog = config.agentLog;
+  const enabled = agentLog?.enabled ?? true;
+  const maxBytes = agentLog?.maxBytes ?? DEFAULT_AGENT_LOG_MAX_BYTES;
+  return { enabled, maxBytes };
 }
 
 export function createDefaultVaultConfig(assetsVersion?: string): VaultConfig {
@@ -35,8 +54,8 @@ export function parseVaultConfig(value: unknown): VaultConfig {
   assertAllowedKeys(
     value,
     ['rel', 'remoteAllowlist'],
-    ['assetsVersion', 'assets'],
-    'tiene que tener exactamente las claves rel y remoteAllowlist (assetsVersion y assets son opcionales)',
+    ['assetsVersion', 'assets', 'agentLog'],
+    'tiene que tener exactamente las claves rel y remoteAllowlist (assetsVersion, assets y agentLog son opcionales)',
   );
   const rel = value.rel;
   if (!isRecord(rel)) {
@@ -61,6 +80,10 @@ export function parseVaultConfig(value: unknown): VaultConfig {
   if ('assets' in value) {
     assets = parseAssetHashes(value.assets);
   }
+  let agentLog: VaultConfigAgentLog | undefined;
+  if ('agentLog' in value) {
+    agentLog = parseAgentLog(value.agentLog);
+  }
   const parsed: VaultConfig = {
     rel: {
       strict: rel.strict,
@@ -78,16 +101,48 @@ export function parseVaultConfig(value: unknown): VaultConfig {
       'remoteAllowlist tiene duplicados',
     ),
   };
-  if (assetsVersion !== undefined && assets !== undefined) {
-    return { ...parsed, assetsVersion, assets };
+  const withAssets =
+    assetsVersion !== undefined && assets !== undefined
+      ? { ...parsed, assetsVersion, assets }
+      : assetsVersion !== undefined
+        ? { ...parsed, assetsVersion }
+        : assets !== undefined
+          ? { ...parsed, assets }
+          : parsed;
+  if (agentLog !== undefined) {
+    return { ...withAssets, agentLog };
   }
-  if (assetsVersion !== undefined) {
-    return { ...parsed, assetsVersion };
+  return withAssets;
+}
+
+function parseAgentLog(value: unknown): VaultConfigAgentLog {
+  if (!isRecord(value)) {
+    throw configInvalid('agentLog tiene que ser un objeto');
   }
-  if (assets !== undefined) {
-    return { ...parsed, assets };
+  assertAllowedKeys(
+    value,
+    ['enabled'],
+    ['maxBytes'],
+    'agentLog tiene que tener exactamente las claves enabled (maxBytes es opcional)',
+  );
+  if (typeof value.enabled !== 'boolean') {
+    throw configInvalid('agentLog.enabled tiene que ser booleano');
   }
-  return parsed;
+  let maxBytes: number | undefined;
+  if ('maxBytes' in value) {
+    if (
+      typeof value.maxBytes !== 'number' ||
+      !Number.isInteger(value.maxBytes) ||
+      value.maxBytes < 1
+    ) {
+      throw configInvalid('agentLog.maxBytes tiene que ser un entero positivo');
+    }
+    maxBytes = value.maxBytes;
+  }
+  if (maxBytes !== undefined) {
+    return { enabled: value.enabled, maxBytes };
+  }
+  return { enabled: value.enabled };
 }
 
 function parseAssetHashes(value: unknown): Record<string, string> {
@@ -157,6 +212,13 @@ function serializeVaultConfig(config: VaultConfig): string {
   }
   if (config.assets !== undefined && Object.keys(config.assets).length > 0) {
     body.assets = config.assets;
+  }
+  if (config.agentLog !== undefined) {
+    const agentLog: Record<string, unknown> = { enabled: config.agentLog.enabled };
+    if (config.agentLog.maxBytes !== undefined) {
+      agentLog.maxBytes = config.agentLog.maxBytes;
+    }
+    body.agentLog = agentLog;
   }
   return `${JSON.stringify(body, null, 2)}\n`;
 }

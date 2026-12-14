@@ -8,6 +8,7 @@ import {
   listTasks,
   readNote,
   unlinkedMentions,
+  completeWikilinkTargets,
   readRenderNoteId,
   readVaultConfig,
   resolveRenderNote,
@@ -42,6 +43,7 @@ import {
   presentNoteList,
   presentOutgoing,
   presentRead,
+  presentWikilinkCompletion,
 } from './present.ts';
 import {
   quoteFtsQuery,
@@ -52,6 +54,8 @@ import {
   readRefQuery,
   readSearchLimit,
   readSearchQuery,
+  readWikilinkCompleteQuery,
+  readSearchStatus,
   readSearchTag,
   readSearchType,
   readTaskListQuery,
@@ -76,8 +80,10 @@ import { registerWebApp } from './static-web.ts';
 import { registerSanitizePasteRoute } from './sanitize-paste-route.ts';
 import { registerWriteRoutes } from './write-routes.ts';
 import { registerMigrationRoutes } from './migration-routes.ts';
+import { registerFormatNoteRoute } from './format-note-route.ts';
 import { registerValidateRoutes } from './validate-route.ts';
 import { registerVsCodeUriRoute } from './vscode-uri-route.ts';
+import { AgentSessionRegistry, registerAgentRoutes } from './agent-routes.ts';
 import { VaultEventBus } from './vault-events.ts';
 import { createVaultWatcher, type VaultWatcher } from './vault-watcher.ts';
 import { VaultIndexSession } from './vault-index.ts';
@@ -94,6 +100,10 @@ export interface CreateGavetaServerOptions {
   readonly webRoot?: string;
   /** Shorter auth window for WebSocket tests. */
   readonly webSocketAuthTimeoutMs?: number;
+  /** Agent MCP session TTL override (tests). */
+  readonly agentSessionTtlMs?: number;
+  /** Agent MCP session sweep interval override (tests). */
+  readonly agentSessionSweepMs?: number;
 }
 
 export interface GavetaServerAddress {
@@ -120,6 +130,10 @@ export function createGavetaServer(options: CreateGavetaServerOptions): GavetaSe
   const requestedPort = options.port ?? GAVETA_SERVE_DEFAULT_PORT;
   const vaultSession = new VaultIndexSession(options.vaultRoot);
   const vaultEvents = new VaultEventBus();
+  const agentSessionRegistry = new AgentSessionRegistry(vaultEvents, {
+    ...(options.agentSessionTtlMs === undefined ? {} : { ttlMs: options.agentSessionTtlMs }),
+    ...(options.agentSessionSweepMs === undefined ? {} : { sweepMs: options.agentSessionSweepMs }),
+  });
   let vaultWatcher: VaultWatcher | null = null;
   let boundPort = requestedPort;
   let shutdownPromise: Promise<void> | null = null;
@@ -178,10 +192,12 @@ export function createGavetaServer(options: CreateGavetaServerOptions): GavetaSe
     return payload;
   });
 
+  registerAgentRoutes(app, { registry: agentSessionRegistry });
   registerReadRoutes(app, options, vaultSession, () => boundPort, renderTicketSecret);
   registerVsCodeUriRoute(app, options, vaultSession);
   registerWriteRoutes(app, options, vaultSession);
   registerValidateRoutes(app);
+  registerFormatNoteRoute(app, options);
   registerSanitizePasteRoute(app, options);
   registerRenderRoutes(
     app,
@@ -239,6 +255,7 @@ export function createGavetaServer(options: CreateGavetaServerOptions): GavetaSe
         await vaultWatcher.close();
         vaultWatcher = null;
       }
+      agentSessionRegistry.close();
       await app.close();
       vaultSession.close();
       if (resolveShutdown !== null) {
@@ -256,6 +273,7 @@ export function createGavetaServer(options: CreateGavetaServerOptions): GavetaSe
               await vaultWatcher.close();
               vaultWatcher = null;
             }
+            agentSessionRegistry.close();
             await app.close();
             vaultSession.close();
             if (resolveShutdown !== null) {
@@ -366,13 +384,23 @@ function registerReadRoutes(
     const ref = readOptionalRefQuery(readQueryParam(request, 'ref'));
     const depthParam = readQueryParam(request, 'depth');
     rejectDepthWithoutRef(depthParam, ref);
-    const graphQuery: { type?: string; tag?: string; rel?: string; folder?: string } = {};
+    const graphQuery: {
+      type?: string;
+      status?: string;
+      tag?: string;
+      rel?: string;
+      folder?: string;
+    } = {};
     const graphType = readQueryParam(request, 'type');
+    const graphStatus = readQueryParam(request, 'status');
     const graphTag = readQueryParam(request, 'tag');
     const graphRel = readQueryParam(request, 'rel');
     const graphFolder = readQueryParam(request, 'folder');
     if (graphType !== undefined) {
       graphQuery.type = graphType;
+    }
+    if (graphStatus !== undefined) {
+      graphQuery.status = graphStatus;
     }
     if (graphTag !== undefined) {
       graphQuery.tag = graphTag;
@@ -399,12 +427,23 @@ function registerReadRoutes(
   app.get('/api/search', async (request, reply) => {
     const query = readSearchQuery(readQueryParam(request, 'q'));
     const type = readSearchType(readQueryParam(request, 'type'));
+    const status = readSearchStatus(readQueryParam(request, 'status'));
     const tag = readSearchTag(readQueryParam(request, 'tag'));
     const limit = readSearchLimit(readQueryParam(request, 'limit'));
-    const search = toSearchOptions(type, tag, limit);
+    const search = toSearchOptions(type, status, tag, limit);
     const { result, warnings } = await vaultSession.withIndex((index) => {
       const hits = index.search(quoteFtsQuery(query), search).map(presentHit);
-      return Promise.resolve({ query, type, tag, limit, hits });
+      return Promise.resolve({ query, type, status, tag, limit, hits });
+    });
+    return reply.send(apiSuccess(result, warnings));
+  });
+
+  app.get('/api/wikilink-complete', async (request, reply) => {
+    const query = readWikilinkCompleteQuery(readQueryParam(request, 'q'));
+    const limit = readSearchLimit(readQueryParam(request, 'limit'));
+    const { result, warnings } = await vaultSession.withIndex((index) => {
+      const hits = completeWikilinkTargets(index, query, limit).map(presentWikilinkCompletion);
+      return Promise.resolve({ query, limit, hits });
     });
     return reply.send(apiSuccess(result, warnings));
   });

@@ -1,8 +1,14 @@
 import {
   editNoteMeta,
   GavetaError,
+  parseNote,
   readNote,
+  readVaultText,
   requireNoteContentHash,
+  resolveRef,
+  isNoteStatus,
+  openVaultIndex,
+  type NoteStatus,
   type NoteWarning,
 } from '@gaveta/core';
 import { CliFailure } from '../failure.ts';
@@ -12,6 +18,7 @@ import { toCommandWarnings } from './notes.ts';
 
 const MISSING_REF = 'cli.auto.falta_la_referencia';
 const BAD_HASH = 'cli.auto.el_hash_de_if_match_tiene_que_ser_sha256_y_64_he';
+const BAD_STATUS = 'cli.auto.el_estado_tiene_que_ser_none_active_on_hold_complet';
 const CONTENT_HASH = /^sha256:[0-9a-f]{64}$/;
 
 export const metaCommand: CommandSpec = {
@@ -33,6 +40,12 @@ export const metaCommand: CommandSpec = {
       description: 'cli.auto.alias_separados_por_comas',
     },
     {
+      name: 'status',
+      flags: '--status <estado>',
+      description: 'cli.auto.estado_de_ciclo_de_vida_none_active_on_hold_complet',
+      choices: ['none', 'active', 'on-hold', 'completed', 'dropped'],
+    },
+    {
       name: 'ifMatch',
       flags: '--if-match <hash>',
       description: 'cli.auto.rechaza_la_escritura_si_el_hash_no_coincide',
@@ -43,8 +56,9 @@ export const metaCommand: CommandSpec = {
     const ref = readRef(context);
     const hasTags = context.options.tags !== undefined;
     const hasAliases = context.options.aliases !== undefined;
-    if (!hasTags && !hasAliases) {
-      throw new CliFailure('E_ARG_INVALID', {}, { problem: 'cli.auto.indica_tags_o_aliases' });
+    const hasStatus = context.options.status !== undefined;
+    if (!hasTags && !hasAliases && !hasStatus) {
+      return readMeta(root, ref);
     }
     const ifMatch = readIfMatch(context.options.ifMatch);
     await assertIfMatch(root, ref, ifMatch);
@@ -53,6 +67,7 @@ export const metaCommand: CommandSpec = {
       ref,
       ...(hasTags ? { tags: splitNames(context.options.tags, 'etiquetas') } : {}),
       ...(hasAliases ? { aliases: splitNames(context.options.aliases, 'alias') } : {}),
+      ...(hasStatus ? { status: readStatus(context.options.status) } : {}),
       ifMatch,
     });
     if (!edited.ok) {
@@ -72,6 +87,35 @@ export const metaCommand: CommandSpec = {
   },
 };
 
+async function readMeta(vaultRoot: string, ref: string): Promise<CommandResult> {
+  const index = await openVaultIndex(vaultRoot);
+  try {
+    const target = resolveRef(index, ref);
+    const html = await readVaultText(vaultRoot, target.path);
+    const parsed = parseNote(html);
+    if (parsed.note === null) {
+      throw new CliFailure('E_HTML_INVALID');
+    }
+    return {
+      data: {
+        path: target.path,
+        id: parsed.note.metadata.id,
+        title: parsed.note.metadata.title,
+        type: parsed.note.metadata.type,
+        tags: parsed.note.metadata.tags,
+        aliases: parsed.note.metadata.aliases,
+        status: parsed.note.metadata.status,
+      },
+      human: hm('cli.human.meta.read_line', {
+        path: target.path,
+        status: parsed.note.metadata.status,
+      }),
+    };
+  } finally {
+    index.close();
+  }
+}
+
 function vaultRoot(context: CommandContext): string {
   if (context.vault === null) {
     throw new GavetaError('E_VAULT_NOT_FOUND');
@@ -85,6 +129,13 @@ function readRef(context: CommandContext): string {
     throw new CliFailure('E_ARG_INVALID', {}, { problem: MISSING_REF });
   }
   return ref.trim();
+}
+
+function readStatus(value: string | undefined): NoteStatus {
+  if (value === undefined || !isNoteStatus(value)) {
+    throw new CliFailure('E_ARG_INVALID', {}, { problem: BAD_STATUS });
+  }
+  return value;
 }
 
 function readIfMatch(value: string | undefined): string | undefined {

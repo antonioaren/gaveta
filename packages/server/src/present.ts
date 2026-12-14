@@ -8,11 +8,13 @@ import {
   type IndexedNote,
   type ListedTask,
   type NoteOutline,
+  type NoteStatus,
   type NoteType,
   type OutgoingLink,
   type ReadNoteResult,
   type SearchHit,
   type UnlinkedMention,
+  type WikilinkCompletion,
 } from '@gaveta/core';
 
 export interface NoteListItem {
@@ -20,6 +22,7 @@ export interface NoteListItem {
   readonly path: string;
   readonly title: string;
   readonly type: NoteType | null;
+  readonly status: NoteStatus;
   readonly tags: readonly string[];
   readonly aliases: readonly string[];
 }
@@ -71,6 +74,26 @@ export interface GraphEdgeView {
   readonly rel: string | null;
 }
 
+export interface WikilinkCompletionView {
+  readonly id: string | null;
+  readonly title: string;
+  readonly path: string;
+  readonly matchedBy: 'title' | 'alias';
+  readonly matchedLabel: string;
+  readonly score: number;
+}
+
+export function presentWikilinkCompletion(hit: WikilinkCompletion): WikilinkCompletionView {
+  return {
+    id: hit.id,
+    title: hit.title,
+    path: hit.path,
+    matchedBy: hit.matchedBy,
+    matchedLabel: hit.matchedLabel,
+    score: hit.score,
+  };
+}
+
 export interface SearchHitView {
   readonly path: string;
   readonly id: string | null;
@@ -115,6 +138,7 @@ export function presentNoteList(notes: readonly IndexedNote[]): readonly NoteLis
       path: note.path,
       title: note.title,
       type: note.type,
+      status: note.status,
       tags: [...note.tags],
       aliases: [...note.aliases],
     }))
@@ -129,6 +153,7 @@ export function presentRead(note: ReadNoteResult): Record<string, unknown> {
     type: note.type,
     hash: note.hash,
     as: note.as,
+    ...(note.section === undefined ? {} : { section: note.section }),
   };
   if (note.as === 'html') {
     return { ...base, html: note.html };

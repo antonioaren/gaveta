@@ -3,6 +3,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } fro
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Browser } from 'playwright';
+import { bundledWorkflowTemplatePaths } from '@gaveta/core';
 import { vaultPath, type VaultName } from '@gaveta/fixtures';
 
 /** Playwright chord for CodeMirror / app `Mod-*` bindings (Cmd on macOS, Ctrl elsewhere). */
@@ -81,6 +82,7 @@ export const INIT_VAULT_INTERNAL_PATHS = [
   '.gaveta/templates/dashboard.html',
   '.gaveta/templates/design.html',
   '.gaveta/templates/artifact.html',
+  ...bundledWorkflowTemplatePaths(),
 ] as const;
 
 /** Writable directory for Playwright screenshots (cloud artifacts or temp). */

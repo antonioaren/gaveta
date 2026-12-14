@@ -33,6 +33,7 @@ interface SearchHitView {
 interface SearchData {
   query: string;
   type: string | null;
+  status: string | null;
   tag: string | null;
   limit: number;
   hits: SearchHitView[];
@@ -54,6 +55,7 @@ function noteHtml(options: {
   readonly type?: string;
   readonly tags?: string;
   readonly aliases?: string;
+  readonly status?: string;
   readonly extra?: string;
 }): string {
   const head = [
@@ -68,6 +70,9 @@ function noteHtml(options: {
   }
   if (options.aliases !== undefined) {
     head.push(`<meta name="gaveta:aliases" content="${options.aliases}">`);
+  }
+  if (options.status !== undefined) {
+    head.push(`<meta name="gaveta:status" content="${options.status}">`);
   }
   const article =
     options.type === 'slides' || options.type === 'todo'
@@ -256,6 +261,16 @@ it('filters by type and tag and respects limit', async () => {
   await withTemp(async (parent) => {
     const root = await makeVault(parent);
     await seedVault(root);
+    await writeNote(
+      root,
+      'activa.html',
+      noteHtml({
+        title: 'Activa',
+        id: '01JB2A1B3C5D7E9F1G3H5J7K9M',
+        status: 'active',
+        body: 'sqlite activa',
+      }),
+    );
 
     const slides = capture(root);
     expect(await runCli(argv('search', 'sqlite', '--type', 'slides', '--json'), slides.io)).toBe(
@@ -272,6 +287,15 @@ it('filters by type and tag and respects limit', async () => {
     const docsBody = parseEnvelope(docs.stdout());
     expect(docsBody.data).toMatchObject({ type: 'doc', tag: 'indice' });
     expect(docsBody.data.hits.map((hit) => hit.path)).toEqual(['motor.html']);
+
+    const activeOnly = capture(root);
+    expect(
+      await runCli(argv('search', 'sqlite', '--status', 'active', '--json'), activeOnly.io),
+    ).toBe(EXIT_CODES.ok);
+    expect(parseEnvelope(activeOnly.stdout()).data.status).toBe('active');
+    expect(parseEnvelope(activeOnly.stdout()).data.hits.map((hit) => hit.path)).toEqual([
+      'activa.html',
+    ]);
 
     const limited = capture(root);
     expect(await runCli(argv('search', 'sqlite', '--limit', '1', '--json'), limited.io)).toBe(
@@ -353,6 +377,11 @@ it('rejects a missing vault, an empty query, and filters outside the contract', 
     const absent = capture(root);
     expect(await runCli(argv('search'), absent.io)).toBe(EXIT_CODES.usage);
     expect(absent.stderr()).toContain('Falta un argumento.');
+
+    const status = capture(root);
+    expect(
+      await runCli(argv('search', 'sqlite', '--status', 'archived', '--json'), status.io),
+    ).toBe(EXIT_CODES.usage);
 
     const type = capture(root);
     expect(await runCli(argv('search', 'sqlite', '--type', 'page', '--json'), type.io)).toBe(

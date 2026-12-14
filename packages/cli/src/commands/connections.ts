@@ -5,6 +5,7 @@ import {
   backlinks,
   exitCodeFor,
   globalGraph,
+  isNoteStatus,
   isNoteType,
   linkNote,
   localGraph,
@@ -13,6 +14,7 @@ import {
   type Backlink,
   type Graph,
   type GraphFilters,
+  type NoteStatus,
   type NoteType,
   type NoteWarning,
   type OutgoingLink,
@@ -26,6 +28,7 @@ const MISSING_REF = 'cli.auto.falta_la_referencia';
 const MISSING_FROM = 'cli.auto.falta_la_nota_de_origen';
 const MISSING_TO = 'cli.auto.falta_la_nota_de_destino';
 const BAD_TYPE = 'cli.auto.el_tipo_no_es_un_tipo_de_nota_valido';
+const BAD_STATUS = 'cli.auto.el_estado_tiene_que_ser_none_active_on_hold_complet';
 const BAD_TAG = 'cli.auto.la_etiqueta_no_puede_estar_vacia_ni_tener_espaci';
 const BAD_REL = 'cli.auto.el_rel_no_puede_estar_vacio';
 const BAD_DEPTH = 'cli.auto.la_profundidad_tiene_que_ser_un_entero_entre_1_y';
@@ -213,6 +216,12 @@ export const graphCommand: CommandSpec = {
       flags: '--type <tipo>',
       description: 'cli.auto.filtra_por_tipo_doc_slides_o_todo',
     },
+    {
+      name: 'status',
+      flags: '--status <estado>',
+      description: 'cli.auto.filtra_por_estado_de_ciclo_de_vida',
+      choices: ['none', 'active', 'on-hold', 'completed', 'dropped'],
+    },
     { name: 'tag', flags: '--tag <etiqueta>', description: 'cli.auto.filtra_por_una_etiqueta' },
     { name: 'rel', flags: '--rel <rel>', description: 'cli.auto.filtra_por_rel_en_las_aristas' },
   ],
@@ -363,10 +372,19 @@ function rejectDepthWithoutRef(value: string | undefined): void {
 }
 
 function readGraphFilters(context: CommandContext): GraphFilters {
-  const filters: { type?: NoteType; tag?: string; rel?: string } = {};
+  const filters: {
+    type?: NoteType;
+    status?: NoteStatus;
+    tag?: string;
+    rel?: string;
+  } = {};
   const type = readGraphType(context.options.type);
   if (type !== undefined) {
     filters.type = type;
+  }
+  const status = readGraphStatus(context.options.status);
+  if (status !== undefined) {
+    filters.status = status;
   }
   const tag = readGraphTag(context.options.tag);
   if (tag !== undefined) {
@@ -385,6 +403,16 @@ function readGraphType(value: string | undefined): NoteType | undefined {
   }
   if (!isNoteType(value)) {
     throw new CliFailure('E_ARG_INVALID', {}, { problem: BAD_TYPE });
+  }
+  return value;
+}
+
+function readGraphStatus(value: string | undefined): NoteStatus | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (!isNoteStatus(value)) {
+    throw new CliFailure('E_ARG_INVALID', {}, { problem: BAD_STATUS });
   }
   return value;
 }

@@ -1,3 +1,4 @@
+import { ArrowUpRight } from 'lucide-react';
 import { useState } from 'react';
 import { linkAllMentions } from '../api/mentions-link.ts';
 import { useActiveViewerRef } from '../hooks/useActiveViewerRef.ts';
@@ -46,10 +47,10 @@ export function ConnectionsPanel() {
           </p>
         ) : (
           <>
-            <section className="connections__section" aria-labelledby="connections-outgoing">
-              <h3 id="connections-outgoing" className="connections__section-title">
+            <details className="connections__section" open>
+              <summary className="connections__section-summary" id="connections-outgoing">
                 {t('web.connections.outgoing.title')}
-              </h3>
+              </summary>
               {links === null || links.links.length === 0 ? (
                 <p className="connections__empty">{t('web.connections.outgoing.empty')}</p>
               ) : (
@@ -79,7 +80,15 @@ export function ConnectionsPanel() {
                             );
                           }}
                         >
-                          <span className="connections__link-title">{link.target.title}</span>
+                          <span className="connections__link-layout">
+                            <ArrowUpRight
+                              className="connections__link-icon"
+                              aria-hidden
+                              size={14}
+                              strokeWidth={2}
+                            />
+                            <span className="connections__link-title">{link.target.title}</span>
+                          </span>
                           {link.rel !== null && link.rel.length > 0 ? (
                             <span className="connections__rel">{link.rel}</span>
                           ) : null}
@@ -89,12 +98,12 @@ export function ConnectionsPanel() {
                   })}
                 </ul>
               )}
-            </section>
+            </details>
 
-            <section className="connections__section" aria-labelledby="connections-backlinks">
-              <h3 id="connections-backlinks" className="connections__section-title">
+            <details className="connections__section" open>
+              <summary className="connections__section-summary" id="connections-backlinks">
                 {t('web.connections.backlinks.title')}
-              </h3>
+              </summary>
               {backlinks === null || backlinks.backlinks.length === 0 ? (
                 <p className="connections__empty">{t('web.connections.backlinks.empty')}</p>
               ) : (
@@ -123,7 +132,15 @@ export function ConnectionsPanel() {
                             navigateTo(sourceRef, link.sourceTitle, link.sourcePath, noteId);
                           }}
                         >
-                          <span className="connections__link-title">{link.sourceTitle}</span>
+                          <span className="connections__link-layout">
+                            <ArrowUpRight
+                              className="connections__link-icon"
+                              aria-hidden
+                              size={14}
+                              strokeWidth={2}
+                            />
+                            <span className="connections__link-title">{link.sourceTitle}</span>
+                          </span>
                         </button>
                         {context.length > 0 ? (
                           <p className="connections__context">{context}</p>
@@ -133,17 +150,17 @@ export function ConnectionsPanel() {
                   })}
                 </ul>
               )}
-            </section>
+            </details>
 
-            <section className="connections__section" aria-labelledby="connections-mentions">
+            <details className="connections__section" open>
+              <summary className="connections__section-summary" id="connections-mentions">
+                {t('web.connections.mentions.title')}
+              </summary>
               <div className="connections__section-header">
-                <h3 id="connections-mentions" className="connections__section-title">
-                  {t('web.connections.mentions.title')}
-                </h3>
                 {mentions !== null && mentions.mentions.length > 0 ? (
                   <button
                     type="button"
-                    className="connections__link-action"
+                    className="ui-btn ui-btn--ghost ui-btn--sm connections__link-action"
                     disabled={linking}
                     onClick={() => {
                       void (async () => {
@@ -195,7 +212,15 @@ export function ConnectionsPanel() {
                             navigateTo(sourceRef, mention.sourceTitle, mention.sourcePath, noteId);
                           }}
                         >
-                          <span className="connections__link-title">{mention.sourceTitle}</span>
+                          <span className="connections__link-layout">
+                            <ArrowUpRight
+                              className="connections__link-icon"
+                              aria-hidden
+                              size={14}
+                              strokeWidth={2}
+                            />
+                            <span className="connections__link-title">{mention.sourceTitle}</span>
+                          </span>
                         </button>
                         {context.length > 0 ? (
                           <p className="connections__context">{context}</p>
@@ -205,12 +230,12 @@ export function ConnectionsPanel() {
                   })}
                 </ul>
               )}
-            </section>
+            </details>
 
-            <section className="connections__section" aria-labelledby="connections-graph">
-              <h3 id="connections-graph" className="connections__section-title">
+            <details className="connections__section" open>
+              <summary className="connections__section-summary" id="connections-graph">
                 {t('web.connections.graph.title')}
-              </h3>
+              </summary>
               {graph === null ? (
                 <p className="connections__empty">{t('web.connections.graph.empty')}</p>
               ) : (
@@ -221,7 +246,7 @@ export function ConnectionsPanel() {
                   onNavigate={navigateTo}
                 />
               )}
-            </section>
+            </details>
           </>
         )}
       </div>

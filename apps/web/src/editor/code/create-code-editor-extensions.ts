@@ -1,4 +1,4 @@
-import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
+import { autocompletion, closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
 import { html, autoCloseTags } from '@codemirror/lang-html';
 import {
   bracketMatching,
@@ -9,12 +9,7 @@ import {
 } from '@codemirror/language';
 import { linter, lintGutter, previousDiagnostic } from '@codemirror/lint';
 import { vscodeKeymap } from '@replit/codemirror-vscode-keymap';
-import {
-  highlightSelectionMatches,
-  openSearchPanel,
-  search,
-  searchKeymap,
-} from '@codemirror/search';
+import { highlightSelectionMatches, search, searchKeymap } from '@codemirror/search';
 import { EditorState, type Extension } from '@codemirror/state';
 import {
   crosshairCursor,
@@ -33,8 +28,14 @@ import { formatMessage } from '@gaveta/i18n';
 import { codeEditorEmmetExtensions } from './code-editor-emmet.ts';
 import { codeMirrorPhrasesForLocale } from './code-editor-phrases.ts';
 import { codeEditorProblemsStatus } from './code-editor-problems-status.ts';
-import { contractHtmlAutocomplete } from './contract-html-completion.ts';
+import { fetchWikilinkCompletions } from '../../api/wikilink-complete.ts';
+import { contractHtmlCompletionSource } from './contract-html-completion.ts';
+import {
+  wikilinkHtmlAutocompleteTrigger,
+  wikilinkHtmlCompletionSource,
+} from '../wikilink/wikilink-html-completion.ts';
 import { gavetaCodeEditorTheme } from './code-editor-theme.ts';
+import { openReplacePanel } from './code-editor-panels.ts';
 import { createNoteLinter } from './note-linter.ts';
 
 export interface CreateCodeEditorExtensionsOptions {
@@ -47,16 +48,7 @@ export interface CreateCodeEditorExtensionsOptions {
   ) => Promise<{ diagnostics: readonly NoteDiagnosticView[] }>;
   readonly onDocChange: (value: string) => void;
   readonly onSaveRequest: () => void;
-}
-
-function openReplacePanel(view: EditorView): boolean {
-  openSearchPanel(view);
-  const replaceField = view.dom.querySelector<HTMLInputElement>(
-    '.cm-panel.cm-search input[name="replace"]',
-  );
-  replaceField?.focus();
-  replaceField?.select();
-  return true;
+  readonly onFormatDocument?: () => void;
 }
 
 export function createCodeEditorExtensions({
@@ -66,6 +58,7 @@ export function createCodeEditorExtensions({
   fetchValidation,
   onDocChange,
   onSaveRequest,
+  onFormatDocument,
 }: CreateCodeEditorExtensionsOptions): Extension[] {
   const noteLinter = createNoteLinter(notePath, fetchValidation);
   const phrases = codeMirrorPhrasesForLocale(locale);
@@ -83,7 +76,35 @@ export function createCodeEditorExtensions({
     closeBrackets(),
     html(),
     autoCloseTags,
-    contractHtmlAutocomplete(formatMessage('web.editor.code.completion.contract', locale)),
+    autocompletion({
+      activateOnTyping: true,
+      defaultKeymap: true,
+      maxRenderedOptions: 20,
+      override: [
+        wikilinkHtmlCompletionSource(fetchWikilinkCompletions, {
+          section: formatMessage('web.editor.wikilink.completion.section', locale),
+          aliasDetail: (alias) =>
+            formatMessage('web.editor.wikilink.completion.aliasDetail', locale, { alias }),
+        }),
+        (context) => {
+          const result = contractHtmlCompletionSource(context);
+          if (result === null) {
+            return null;
+          }
+          const contractElementDetail = formatMessage(
+            'web.editor.code.completion.contract',
+            locale,
+          );
+          return {
+            ...result,
+            options: result.options.map((option) =>
+              option.type === 'type' ? { ...option, detail: contractElementDetail } : option,
+            ),
+          };
+        },
+      ],
+    }),
+    wikilinkHtmlAutocompleteTrigger(),
     ...codeEditorEmmetExtensions(),
     foldGutter(),
     codeFolding(),
@@ -111,6 +132,14 @@ export function createCodeEditorExtensions({
         preventDefault: true,
       },
       { key: 'Mod-h', run: openReplacePanel, preventDefault: true },
+      {
+        key: 'Shift-Mod-f',
+        run: () => {
+          onFormatDocument?.();
+          return true;
+        },
+        preventDefault: true,
+      },
       { key: 'Shift-F8', run: previousDiagnostic, preventDefault: true },
     ]),
     keymap.of([...closeBracketsKeymap, ...searchKeymap, ...foldKeymap, ...vscodeKeymap]),

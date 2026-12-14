@@ -18,6 +18,12 @@ export const WS_MAX_CONNECTIONS = 32;
 export const WS_MAX_PENDING_CONNECTIONS = 16;
 export const WS_AUTH_TIMEOUT_MS = 5_000;
 
+/** Agent MCP session expires when no heartbeat arrives within this window. */
+export const AGENT_SESSION_TTL_MS = 60_000;
+
+/** How often the server sweeps expired agent sessions. */
+export const AGENT_SESSION_SWEEP_MS = 5_000;
+
 /** Maximum JSON body size for write API routes. */
 export const API_WRITE_BODY_LIMIT_BYTES = 2 * 1024 * 1024;
 

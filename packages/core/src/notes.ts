@@ -11,7 +11,16 @@ import type { Dirent } from 'node:fs';
 import { parse } from 'parse5';
 import type { DefaultTreeAdapterMap } from 'parse5';
 import { ARTIFACT_CDN_META } from './artifact.ts';
-import { allocateSlug, isIso8601, isNoteType, isUlid, slugify, type NoteType } from './contract.ts';
+import {
+  allocateSlug,
+  isIso8601,
+  isNoteStatus,
+  isNoteType,
+  isUlid,
+  slugify,
+  type NoteStatus,
+  type NoteType,
+} from './contract.ts';
 import {
   GavetaError,
   isErrorCode,
@@ -23,7 +32,7 @@ import {
 import { getActiveLocale, isLocale, type Locale } from '@gaveta/i18n';
 import { replaceEmbedsWithLinks } from './links/embeds.ts';
 import { escapeAttr, escapeText, inspectVaultPath, relativeNoteHref } from './links/path.ts';
-import { GavetaRefError, notesForId, resolveRef } from './links/ref.ts';
+import { GavetaRefError, notesForId, resolveRef, splitRefAnchor } from './links/ref.ts';
 import { resolveNoteLinks } from './links/rewrite.ts';
 import {
   promotePendingLinks,
@@ -47,6 +56,7 @@ import { readVaultConfig } from './vault/config.ts';
 import { hasNodeErrorCode } from './vault/node-error.ts';
 import { createVaultFolder } from './ops/folder.ts';
 import { normalizeVaultFolder } from './ops/folder-path.ts';
+import { applyNotePatchEdits, readPatchEditRecord } from './edit/patch.ts';
 import { patchOptionalMeta } from './ops/meta-patch.ts';
 import { readVaultText, resolveInsideVault, writeVaultText } from './vault/paths.ts';
 import {
@@ -82,7 +92,7 @@ const CREATE_KEYS = [
 const READ_KEYS = ['vaultRoot', 'ref', 'as', 'locale'] as const;
 const EDIT_KEYS = ['vaultRoot', 'ref', 'html', 'section', 'mode', 'ifMatch', 'scope'] as const;
 const FOLDER_CREATE_KEYS = ['vaultRoot', 'folder'] as const;
-const META_KEYS = ['vaultRoot', 'ref', 'tags', 'aliases', 'ifMatch'] as const;
+const META_KEYS = ['vaultRoot', 'ref', 'tags', 'aliases', 'status', 'ifMatch'] as const;
 type EditScope = 'article' | 'document';
 const LINK_KEYS = ['vaultRoot', 'from', 'to', 'rel', 'text', 'section', 'ifMatch'] as const;
 
@@ -182,6 +192,7 @@ export type ReadNoteResult = {
   readonly title: string;
   readonly type: NoteType | null;
   readonly hash: string;
+  readonly section?: string;
 } & (
   | { readonly as: 'html'; readonly html: string }
   | { readonly as: 'text'; readonly text: string }
@@ -307,8 +318,9 @@ export async function createNote(options: unknown): Promise<CreateNoteResult> {
 
 export async function readNote(options: unknown): Promise<ReadNoteResult> {
   const input = readRead(options);
+  const { noteRef, sectionId } = splitRefAnchor(input.ref);
   return withSession(input.vaultRoot, async (session) => {
-    const resolved = resolveRef(session.index, input.ref);
+    const resolved = resolveRef(session.index, noteRef);
     const html = await readVaultText(session.root, resolved.path);
     const parsed = parseNote(html);
     if (!parsed.ok || parsed.note === null) {
@@ -320,7 +332,31 @@ export async function readNote(options: unknown): Promise<ReadNoteResult> {
       title: parsed.note.title ?? parsed.note.metadata.title ?? resolved.title,
       type: parsed.note.type,
       hash: noteContentHash(html),
+      ...(sectionId === null ? {} : { section: sectionId }),
     };
+    if (sectionId !== null) {
+      const hit = findNoteSection(parsed.note.sections, sectionId);
+      if (hit === null) {
+        throw new GavetaError('E_SECTION_NOT_FOUND');
+      }
+      if (input.as === 'html') {
+        const fragment = sectionOuterHtml(html, sectionId);
+        return {
+          ...base,
+          as: 'html',
+          html: replaceEmbedsWithLinks(
+            fragment,
+            resolved.path,
+            session.index,
+            input.locale ?? getActiveLocale(),
+          ),
+        };
+      }
+      if (input.as === 'text') {
+        return { ...base, as: 'text', text: hit.plainText };
+      }
+      return { ...base, as: 'outline', outline: scopeOutlineToSection(parsed.note, hit) };
+    }
     if (input.as === 'html') {
       return {
         ...base,
@@ -411,7 +447,7 @@ export async function editNoteMeta(options: unknown): Promise<EditNoteResult> {
     const target = resolveRef(session.index, input.ref);
     const original = await readVaultText(session.root, target.path);
     assertMatch(noteContentHash(original), input.ifMatch);
-    const patched = patchOptionalMeta(original, input.tags, input.aliases);
+    const patched = patchOptionalMeta(original, input.tags, input.aliases, input.status);
     const resolved = resolveFor(session, patched, target.path);
     const resolveGate = gate(resolved.errors);
     if (!resolveGate.ok) {
@@ -440,6 +476,70 @@ export async function editNoteMeta(options: unknown): Promise<EditNoteResult> {
       title: validated.note.title ?? target.title,
       type: validated.note.type,
       section: null,
+      links: savedLinks(resolved.links, resolved.warnings, session.index),
+      warnings: [...session.warnings, ...warningList(resolved.warnings)],
+    };
+  });
+}
+
+export async function patchNote(options: unknown): Promise<EditNoteResult> {
+  const input = readPatchEditRecord(options);
+  const { noteRef, sectionId: refSectionId } = splitRefAnchor(input.ref);
+  return withSession(input.vaultRoot, async (session) => {
+    const target = resolveRef(session.index, noteRef);
+    const original = await readVaultText(session.root, target.path);
+    assertMatch(noteContentHash(original), input.ifMatch);
+    const patched = applyNotePatchEdits(original, input.edits, refSectionId);
+    if (patched === original) {
+      const validated = validateNote(original, validateOptions(session, target.path));
+      const validateGate = gate(asLikes(validated.diagnostics));
+      if (!validateGate.ok) {
+        return failure(session, validateGate);
+      }
+      const note = validated.note;
+      if (note?.id == null || note.type == null) {
+        throw new GavetaError('E_META_MISSING');
+      }
+      return {
+        ok: true,
+        id: note.id,
+        path: target.path,
+        hash: noteContentHash(original),
+        title: note.title ?? target.title,
+        type: note.type,
+        section: refSectionId,
+        links: savedLinks([], [], session.index),
+        warnings: [...session.warnings],
+      };
+    }
+    const resolved = resolveFor(session, patched, target.path);
+    const resolveGate = gate(resolved.errors);
+    if (!resolveGate.ok) {
+      return failure(session, resolveGate);
+    }
+    const validated = validateNote(resolved.html, validateOptions(session, target.path));
+    const validateGate = gate(asLikes(validated.diagnostics));
+    if (!validateGate.ok) {
+      return failure(session, validateGate);
+    }
+    if (validated.note === null) {
+      throw new GavetaError('E_META_MISSING');
+    }
+    if (validated.note.id === null || validated.note.type === null) {
+      throw new GavetaError('E_META_MISSING');
+    }
+    if (resolved.html !== original) {
+      await writeVaultText(session.root, target.path, resolved.html);
+      await session.index.upsert(target.path);
+    }
+    return {
+      ok: true,
+      id: validated.note.id,
+      path: target.path,
+      hash: noteContentHash(resolved.html),
+      title: validated.note.title ?? target.title,
+      type: validated.note.type,
+      section: refSectionId,
       links: savedLinks(resolved.links, resolved.warnings, session.index),
       warnings: [...session.warnings, ...warningList(resolved.warnings)],
     };
@@ -1342,6 +1442,68 @@ function toWarning(diagnostic: DiagnosticLike): NoteWarning | null {
   return { code: diagnostic.code, params };
 }
 
+function findNoteSection(sections: readonly NoteSection[], id: string): NoteSection | null {
+  for (const section of sections) {
+    if (section.id === id) {
+      return section;
+    }
+    const nested = findNoteSection(section.children, id);
+    if (nested !== null) {
+      return nested;
+    }
+  }
+  return null;
+}
+
+function sectionOuterHtml(html: string, sectionId: string): string {
+  const article = primaryArticle(html);
+  if (article === null) {
+    throw new GavetaError('E_SECTION_NOT_FOUND');
+  }
+  const matches = collectElements(
+    article,
+    (element) => elementName(element) === 'section' && attr(element, 'id') === sectionId,
+  );
+  if (matches.length === 0) {
+    throw new GavetaError('E_SECTION_NOT_FOUND');
+  }
+  if (matches.length > 1) {
+    throw new GavetaError('E_HTML_INVALID');
+  }
+  const target = matches[0];
+  if (target === undefined) {
+    throw new GavetaError('E_SECTION_NOT_FOUND');
+  }
+  const spans = elementSpans(target);
+  if (spans === null) {
+    throw new GavetaError('E_HTML_INVALID');
+  }
+  return html.slice(spans.startTag.startOffset, spans.endTag.endOffset);
+}
+
+function descendantSectionIds(section: NoteSection): Set<string> {
+  const ids = new Set<string>();
+  const walk = (node: NoteSection): void => {
+    if (node.id !== null) {
+      ids.add(node.id);
+    }
+    for (const child of node.children) {
+      walk(child);
+    }
+  };
+  walk(section);
+  return ids;
+}
+
+function scopeOutlineToSection(note: NoteModel, section: NoteSection): NoteOutline {
+  const ids = descendantSectionIds(section);
+  return {
+    sections: [toOutlineSection(section)],
+    tasks: note.tasks.filter((task) => task.sectionId !== null && ids.has(task.sectionId)),
+    links: note.links.filter((link) => link.sectionId !== null && ids.has(link.sectionId)),
+  };
+}
+
 function toOutline(note: NoteModel): NoteOutline {
   return {
     sections: note.sections.map((section) => toOutlineSection(section)),
@@ -1463,12 +1625,14 @@ function readMetaEdit(options: unknown): {
   readonly ref: string;
   readonly tags: readonly string[] | undefined;
   readonly aliases: readonly string[] | undefined;
+  readonly status: NoteStatus | undefined;
   readonly ifMatch: string | undefined;
 } {
   const record = readRecord(options, META_KEYS);
   const hasTags = Object.hasOwn(record, 'tags');
   const hasAliases = Object.hasOwn(record, 'aliases');
-  if (!hasTags && !hasAliases) {
+  const hasStatus = Object.hasOwn(record, 'status');
+  if (!hasTags && !hasAliases && !hasStatus) {
     throw new GavetaError('E_ARG_INVALID');
   }
   const ifMatch = optionalString(record.ifMatch);
@@ -1480,6 +1644,7 @@ function readMetaEdit(options: unknown): {
     ref: requiredString(record.ref),
     tags: hasTags ? readNameList(record.tags) : undefined,
     aliases: hasAliases ? readNameList(record.aliases) : undefined,
+    status: hasStatus ? readNoteStatus(record.status) : undefined,
     ifMatch,
   };
 }
@@ -1555,6 +1720,13 @@ function folderPath(folder: string | undefined): string {
     throw new GavetaError('E_PATH_OUTSIDE_VAULT');
   }
   return inspected.path;
+}
+
+function readNoteStatus(value: unknown): NoteStatus {
+  if (typeof value !== 'string' || !isNoteStatus(value)) {
+    throw new GavetaError('E_ARG_INVALID');
+  }
+  return value;
 }
 
 function readNameList(value: unknown): string[] {
