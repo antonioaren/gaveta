@@ -14,9 +14,12 @@ import {
   isEventHandlerAttribute,
   isIso8601,
   isJavascriptUrl,
+  DEFAULT_NOTE_STATUS,
+  isNoteStatus,
   isNoteType,
   isRemoteUrl,
   isUlid,
+  type NoteStatus,
   type NoteType,
 } from './contract.ts';
 import { DIAGNOSTICS, formatDiagnostic, type DiagnosticCode } from './errors.ts';
@@ -36,7 +39,7 @@ export const MAX_NOTE_DEPTH = 100;
 const BODY_CHILD_DEPTH = 3;
 
 const [ID_META, TYPE_META, CREATED_META] = DOCUMENT_SHELL.requiredMeta;
-const [TAGS_META, ALIASES_META, UPDATED_META] = DOCUMENT_SHELL.optionalMeta;
+const [TAGS_META, ALIASES_META, STATUS_META, UPDATED_META] = DOCUMENT_SHELL.optionalMeta;
 
 const BLOCK_TAGS: ReadonlySet<string> = new Set([
   'address',
@@ -108,6 +111,7 @@ export interface NoteMetadata {
   readonly updated: string | null;
   readonly tags: readonly string[];
   readonly aliases: readonly string[];
+  readonly status: NoteStatus;
 }
 
 export interface NoteHeading {
@@ -196,6 +200,7 @@ interface MetaFields {
   updated: FieldSlot;
   tags: FieldSlot;
   aliases: FieldSlot;
+  rawStatus: FieldSlot;
   duplicates: DuplicateMeta[];
 }
 
@@ -468,6 +473,10 @@ function readMetaElement(
   }
   if (key === ALIASES_META) {
     takeField(meta.aliases, value, location, ALIASES_META, meta.duplicates);
+    return;
+  }
+  if (key === STATUS_META) {
+    takeField(meta.rawStatus, value, location, STATUS_META, meta.duplicates);
   }
 }
 
@@ -533,6 +542,17 @@ function appendMetadataDiagnostics(meta: MetaFields, diagnostics: NoteDiagnostic
     );
   }
 
+  let status: NoteStatus = DEFAULT_NOTE_STATUS;
+  if (meta.rawStatus.value !== null) {
+    if (!isNoteStatus(meta.rawStatus.value)) {
+      diagnostics.push(
+        makeDiagnostic('E_HTML_INVALID', meta.rawStatus.location, { reason: 'status' }),
+      );
+    } else {
+      status = meta.rawStatus.value;
+    }
+  }
+
   return {
     title: meta.title.value,
     id: meta.id.value,
@@ -542,6 +562,7 @@ function appendMetadataDiagnostics(meta: MetaFields, diagnostics: NoteDiagnostic
     updated: meta.updated.value,
     tags: splitList(meta.tags.value),
     aliases: splitList(meta.aliases.value),
+    status,
   };
 }
 
@@ -1104,6 +1125,7 @@ function emptyMeta(): MetaFields {
     updated: { value: null, location: null },
     tags: { value: null, location: null },
     aliases: { value: null, location: null },
+    rawStatus: { value: null, location: null },
     duplicates: [],
   };
 }

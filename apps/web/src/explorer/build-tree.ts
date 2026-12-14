@@ -69,3 +69,19 @@ export function collectTypes(notes: readonly NoteListItem[]): NoteListItem['type
   }
   return [...types].filter((value) => value !== null);
 }
+
+const STATUS_ORDER: readonly NoteListItem['status'][] = [
+  'active',
+  'on-hold',
+  'completed',
+  'dropped',
+  'none',
+];
+
+export function collectStatuses(notes: readonly NoteListItem[]): NoteListItem['status'][] {
+  const statuses = new Set<NoteListItem['status']>();
+  for (const note of notes) {
+    statuses.add(note.status);
+  }
+  return STATUS_ORDER.filter((status) => statuses.has(status));
+}

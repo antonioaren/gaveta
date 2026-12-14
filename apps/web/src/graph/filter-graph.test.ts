@@ -15,13 +15,14 @@ it('builds graph API query from server filters', () => {
   expect(
     buildGraphApiPath({
       type: 'doc',
+      status: 'active',
       tag: 'alpha',
       rel: 'related',
       folder: 'enlaces',
       hideOrphans: false,
       showTagNodes: false,
     }),
-  ).toBe('/api/graph?type=doc&tag=alpha&rel=related&folder=enlaces');
+  ).toBe('/api/graph?type=doc&status=active&tag=alpha&rel=related&folder=enlaces');
 });
 
 it('collects folder prefixes from note paths', () => {

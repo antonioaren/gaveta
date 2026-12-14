@@ -6,6 +6,49 @@
 (function () {
   'use strict';
 
+  function isValidSectionId(value) {
+    if (typeof value !== 'string') {
+      return false;
+    }
+    if (
+      value.length === 0 ||
+      value.length > 120 ||
+      value !== value.trim() ||
+      value.indexOf('\0') !== -1
+    ) {
+      return false;
+    }
+    if (value.indexOf('#') !== -1 || value.indexOf('?') !== -1 || value.indexOf('/') !== -1) {
+      return false;
+    }
+    if (/^javascript:/i.test(value) || /^data:/i.test(value)) {
+      return false;
+    }
+    if (value.indexOf('..') !== -1) {
+      return false;
+    }
+    return true;
+  }
+
+  function scrollToSection(sectionId) {
+    if (!isValidSectionId(sectionId)) {
+      return;
+    }
+    function run() {
+      var el = document.getElementById(sectionId);
+      if (el === null) {
+        return;
+      }
+      el.scrollIntoView({ block: 'start', behavior: 'auto' });
+      var top = el.getBoundingClientRect().top + window.scrollY;
+      window.scrollTo({ top: Math.max(0, top - 8), behavior: 'auto' });
+    }
+    run();
+    requestAnimationFrame(function () {
+      requestAnimationFrame(run);
+    });
+  }
+
   function findTaskItem(node) {
     if (node === null || typeof node.closest !== 'function') {
       return null;
@@ -24,6 +67,20 @@
   window.addEventListener('message', function (event) {
     var data = event.data;
     if (data === null || typeof data !== 'object') {
+      return;
+    }
+    if (data.type === 'gaveta:theme') {
+      var theme = data.theme;
+      if (theme === 'light' || theme === 'dark') {
+        document.documentElement.setAttribute('data-theme', theme);
+      }
+      return;
+    }
+    if (data.type === 'gaveta:scroll-section') {
+      var sectionId = data.sectionId;
+      if (typeof sectionId === 'string') {
+        scrollToSection(sectionId.trim());
+      }
       return;
     }
     if (data.type !== 'gaveta:task-checked') {

@@ -1,16 +1,25 @@
+import { FolderPlus, FilePlus, ChevronRight, Folder } from 'lucide-react';
 import { useMemo, useState, type MouseEvent } from 'react';
+import { IconButton } from '../ui/IconButton.tsx';
 import { FolderOpsDialog } from '../folder-ops/FolderOpsDialog.tsx';
 import type { FolderOpKind } from '../folder-ops/folder-op-kind.ts';
 import { ExplorerNoteContextMenu } from './ExplorerNoteContextMenu.tsx';
 import { ExplorerFolderContextMenu } from './ExplorerFolderContextMenu.tsx';
 import type { NoteListItem } from '../api/types.ts';
-import { buildFolderTree, collectTags, collectTypes, type FolderNode } from './build-tree.ts';
+import {
+  buildFolderTree,
+  collectStatuses,
+  collectTags,
+  collectTypes,
+  type FolderNode,
+} from './build-tree.ts';
 import { noteRenderId, viewerRefForNote } from '../notes/viewer-ref.ts';
 import { useNewNoteDialog } from '../new-note/useNewNoteDialog.ts';
 import { useTabs } from '../tabs/useTabs.ts';
 import type { NoteOpKind, NoteOpTarget } from '../note-ops/note-op-target.ts';
 import { noteOpTargetFromListItem } from '../note-ops/note-op-target.ts';
 import { useI18n } from '../i18n/useI18n.ts';
+import { noteStatusMessageKey } from '../i18n/note-status-label.ts';
 import { noteTypeMessageKeyForFilter } from '../i18n/note-type-label.ts';
 
 interface NoteExplorerProps {
@@ -35,6 +44,7 @@ export function NoteExplorer({
   const { openNewNote } = useNewNoteDialog();
   const [tagFilter, setTagFilter] = useState<string | null>(null);
   const [typeFilter, setTypeFilter] = useState<NoteListItem['type'] | null>(null);
+  const [statusFilter, setStatusFilter] = useState<NoteListItem['status'] | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; target: NoteOpTarget } | null>(null);
   const [folderMenu, setFolderMenu] = useState<{ x: number; y: number; folder: string } | null>(
     null,
@@ -46,17 +56,26 @@ export function NoteExplorer({
       if (typeFilter !== null && note.type !== typeFilter) {
         return false;
       }
+      if (statusFilter !== null && note.status !== statusFilter) {
+        return false;
+      }
       if (tagFilter !== null && !note.tags.includes(tagFilter)) {
         return false;
       }
       return true;
     });
-  }, [notes, tagFilter, typeFilter]);
+  }, [notes, tagFilter, typeFilter, statusFilter]);
 
   const tree = useMemo(() => buildFolderTree(filtered), [filtered]);
   const tags = useMemo(() => collectTags(notes), [notes]);
   const types = useMemo(() => collectTypes(notes), [notes]);
+  const statuses = useMemo(() => collectStatuses(notes), [notes]);
   const activeRef = tabState.tabs.find((tab) => tab.id === tabState.activeTabId)?.ref ?? null;
+  const [tagFiltersExpanded, setTagFiltersExpanded] = useState(false);
+  const visibleTagCount = 6;
+  const overflowTagCount = Math.max(0, tags.length - visibleTagCount);
+  const visibleTags =
+    tagFiltersExpanded || overflowTagCount === 0 ? tags : tags.slice(0, visibleTagCount);
 
   return (
     <aside className="explorer" role="navigation" aria-label={t('web.explorer.aria')}>
@@ -64,74 +83,104 @@ export function NoteExplorer({
         <div className="explorer__header-row">
           <h2 className="explorer__title">{t('web.explorer.title')}</h2>
           <div className="explorer__header-actions">
-            <button
-              type="button"
-              className="explorer__new-note"
+            <IconButton
+              icon={FolderPlus}
+              size="sm"
+              label={t('web.explorer.newFolder')}
+              data-testid="explorer-new-folder"
               onClick={() => {
                 setFolderOp({ kind: 'create', folder: '' });
               }}
-              data-testid="explorer-new-folder"
-            >
-              {t('web.explorer.newFolder')}
-            </button>
-            <button
-              type="button"
-              className="explorer__new-note"
+            />
+            <IconButton
+              icon={FilePlus}
+              size="sm"
+              label={t('web.explorer.newNote')}
+              data-testid="explorer-new-note"
               onClick={() => {
                 openNewNote();
               }}
-            >
-              {t('web.explorer.newNote')}
-            </button>
+            />
           </div>
         </div>
         <p className="explorer__hint">{t('web.explorer.noteCount', { count: notes.length })}</p>
       </header>
 
-      <section className="explorer__filters" aria-label={t('web.explorer.filters.aria')}>
-        <label className="field">
-          <span className="field__label">{t('web.common.type')}</span>
-          <select
-            className="field__control"
-            value={typeFilter ?? ''}
-            onChange={(event) => {
-              const value = event.target.value;
-              setTypeFilter(value.length === 0 ? null : (value as NoteListItem['type']));
+      <section className="explorer__filter-chips" aria-label={t('web.explorer.filters.aria')}>
+        <button
+          type="button"
+          className={`explorer__chip${typeFilter === null ? ' explorer__chip--active' : ''}`}
+          onClick={() => {
+            setTypeFilter(null);
+          }}
+        >
+          {t('web.common.allMasculine')}
+        </button>
+        {statuses.map((status) => (
+          <button
+            key={status}
+            type="button"
+            className={`explorer__chip${statusFilter === status ? ' explorer__chip--active' : ''}`}
+            data-testid={`explorer-status-chip-${status}`}
+            onClick={() => {
+              setStatusFilter(statusFilter === status ? null : status);
             }}
           >
-            <option value="">{t('web.common.allMasculine')}</option>
-            {types.map((type) => {
-              const typeKey = type === null ? null : noteTypeMessageKeyForFilter(type);
-              return (
-                <option key={type ?? 'sin-tipo'} value={type ?? ''}>
-                  {type === null
-                    ? t('web.explorer.type.noType')
-                    : typeKey !== null
-                      ? t(typeKey)
-                      : type}
-                </option>
-              );
-            })}
-          </select>
-        </label>
-        <label className="field">
-          <span className="field__label">{t('web.common.tag')}</span>
-          <select
-            className="field__control"
-            value={tagFilter ?? ''}
-            onChange={(event) => {
-              const value = event.target.value;
-              setTagFilter(value.length === 0 ? null : value);
+            {t(noteStatusMessageKey(status))}
+          </button>
+        ))}
+        {types.map((type) => {
+          const typeKey = type === null ? null : noteTypeMessageKeyForFilter(type);
+          const label =
+            type === null ? t('web.explorer.type.noType') : typeKey !== null ? t(typeKey) : type;
+          return (
+            <button
+              key={type ?? 'sin-tipo'}
+              type="button"
+              className={`explorer__chip${typeFilter === type ? ' explorer__chip--active' : ''}`}
+              onClick={() => {
+                setTypeFilter(type);
+              }}
+            >
+              {label}
+            </button>
+          );
+        })}
+        {visibleTags.map((tag) => (
+          <button
+            key={tag}
+            type="button"
+            className={`explorer__chip${tagFilter === tag ? ' explorer__chip--active' : ''}`}
+            onClick={() => {
+              setTagFilter(tagFilter === tag ? null : tag);
             }}
           >
-            <option value="">{t('web.common.allFeminine')}</option>
-            {tags.map((tag) => (
-              <option key={tag} value={tag}>
-                {tag}
-              </option>
-            ))}
-          </select>
-        </label>
+            #{tag}
+          </button>
+        ))}
+        {!tagFiltersExpanded && overflowTagCount > 0 ? (
+          <button
+            type="button"
+            className="explorer__chip explorer__chip--overflow"
+            aria-expanded={false}
+            onClick={() => {
+              setTagFiltersExpanded(true);
+            }}
+          >
+            {t('web.explorer.tagsOverflow', { count: overflowTagCount })}
+          </button>
+        ) : null}
+        {tagFilter !== null && !visibleTags.includes(tagFilter) ? (
+          <button
+            type="button"
+            className="explorer__chip explorer__chip--active"
+            onClick={() => {
+              setTagFilter(null);
+            }}
+          >
+            #{tagFilter} ×
+          </button>
+        ) : null}
       </section>
 
       {loading ? <p className="explorer__status">{t('web.explorer.loading')}</p> : null}
@@ -220,8 +269,7 @@ function FolderBranch({
         <button
           key={note.path}
           type="button"
-          className={`explorer__note explorer__note--${note.type ?? 'unknown'}${activeRef === note.path ? ' explorer__note--active' : ''}`}
-          style={{ paddingLeft: `${String(12 + depth * 14)}px` }}
+          className={`explorer__note explorer__note--${note.type ?? 'unknown'} explorer__note--depth-${String(Math.min(depth, 12))}${activeRef === note.path ? ' explorer__note--active' : ''}`}
           onClick={() => {
             onOpen(note);
           }}
@@ -231,29 +279,43 @@ function FolderBranch({
           }}
           data-testid={`explorer-note-${note.path}`}
         >
+          <span
+            className={`explorer__type-dot explorer__type-dot--${note.type ?? 'unknown'}`}
+            aria-hidden
+          />
           <span className="explorer__note-title">{note.title}</span>
-          {note.type !== null ? (
-            <span className={`badge badge--${note.type}`}>
-              {(() => {
-                const typeKey = noteTypeMessageKeyForFilter(note.type);
-                return typeKey !== null ? t(typeKey) : note.type;
-              })()}
+          {note.status !== 'none' ? (
+            <span
+              className="explorer__note-status"
+              data-testid={`explorer-note-status-${note.path}`}
+            >
+              {t(noteStatusMessageKey(note.status))}
             </span>
           ) : null}
         </button>
       ))}
       {node.children.map((child) => (
-        <div key={child.path} className="explorer__folder">
-          <div
-            className="explorer__folder-label"
-            style={{ paddingLeft: `${String(12 + depth * 14)}px` }}
+        <details
+          key={child.path}
+          className="explorer__folder"
+          open
+          data-testid={`explorer-folder-${child.path}`}
+        >
+          <summary
+            className={`explorer__folder-row explorer__folder-row--depth-${String(Math.min(depth, 12))}`}
             onContextMenu={(event) => {
               onFolderContextMenu(event, child.path);
             }}
-            data-testid={`explorer-folder-${child.path}`}
           >
-            {child.name}
-          </div>
+            <ChevronRight
+              className="explorer__folder-chevron"
+              aria-hidden
+              size={14}
+              strokeWidth={2}
+            />
+            <Folder className="explorer__folder-icon" aria-hidden size={14} strokeWidth={2} />
+            <span className="explorer__folder-name">{child.name}</span>
+          </summary>
           <FolderBranch
             node={child}
             depth={depth + 1}
@@ -262,7 +324,7 @@ function FolderBranch({
             onContextMenu={onContextMenu}
             onFolderContextMenu={onFolderContextMenu}
           />
-        </div>
+        </details>
       ))}
     </>
   );

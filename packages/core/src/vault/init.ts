@@ -26,6 +26,7 @@ import { pathOutsideVault } from './errors.ts';
 import { hasNodeErrorCode } from './node-error.ts';
 import { isInsideVault, readVaultText, writeVaultText } from './paths.ts';
 import { writeDefaultNoteTemplates } from './templates.ts';
+import { writeDefaultWorkflowTemplates } from './workflow-templates.ts';
 
 const THEME_RELATIVE_PATH = `${GAVETA_DIRECTORY}/theme.css`;
 const INDEX_RELATIVE_PATH = `${GAVETA_DIRECTORY}/index.sqlite`;
@@ -86,6 +87,9 @@ export async function initVault(options: InitVaultOptions): Promise<InitVaultRes
   const templates = await writeDefaultNoteTemplates(root);
   created.push(...templates.created);
   preserved.push(...templates.preserved);
+  const workflowTemplates = await writeDefaultWorkflowTemplates(root);
+  created.push(...workflowTemplates.created);
+  preserved.push(...workflowTemplates.preserved);
   const agentInstructions =
     target === null ? [] : await writeAgentFiles(root, expandAgentInstructionTargets(target));
   await maybeUpgradeVaultAssets(root);

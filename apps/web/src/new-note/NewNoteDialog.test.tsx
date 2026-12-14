@@ -17,6 +17,7 @@ const NOTES: NoteListItem[] = [
     title: 'Nota X',
     type: 'doc',
     tags: [],
+    status: 'none',
     aliases: [],
   },
 ];

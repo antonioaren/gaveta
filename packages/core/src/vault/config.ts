@@ -6,6 +6,11 @@ import { configInvalid, pathOutsideVault, vaultNotFound } from './errors.ts';
 import { hasNodeErrorCode } from './node-error.ts';
 import { isInsideVault, readVaultText, writeVaultText } from './paths.ts';
 
+export interface VaultConfigAgentLog {
+  readonly enabled: boolean;
+  readonly maxBytes?: number;
+}
+
 export interface VaultConfig {
   rel: {
     strict: boolean;
@@ -19,6 +24,20 @@ export interface VaultConfig {
   commandLog?: {
     readonly enabled: boolean;
   };
+  agentLog?: VaultConfigAgentLog;
+}
+
+/** Default cap for `.gaveta/agent-log.jsonl` before rotation to `agent-log.1.jsonl`. */
+export const DEFAULT_AGENT_LOG_MAX_BYTES = 5 * 1024 * 1024;
+
+export function resolveAgentLogSettings(config: VaultConfig): {
+  readonly enabled: boolean;
+  readonly maxBytes: number;
+} {
+  const agentLog = config.agentLog;
+  const enabled = agentLog?.enabled ?? true;
+  const maxBytes = agentLog?.maxBytes ?? DEFAULT_AGENT_LOG_MAX_BYTES;
+  return { enabled, maxBytes };
 }
 
 export function createDefaultVaultConfig(assetsVersion?: string): VaultConfig {
@@ -39,8 +58,8 @@ export function parseVaultConfig(value: unknown): VaultConfig {
   assertAllowedKeys(
     value,
     ['rel', 'remoteAllowlist'],
-    ['assetsVersion', 'assets', 'commandLog'],
-    'tiene que tener exactamente las claves rel y remoteAllowlist (assetsVersion, assets y commandLog son opcionales)',
+    ['assetsVersion', 'assets', 'commandLog', 'agentLog'],
+    'tiene que tener exactamente las claves rel y remoteAllowlist (assetsVersion, assets, commandLog y agentLog son opcionales)',
   );
   const rel = value.rel;
   if (!isRecord(rel)) {
@@ -69,6 +88,10 @@ export function parseVaultConfig(value: unknown): VaultConfig {
   if ('commandLog' in value) {
     commandLog = parseCommandLogConfig(value.commandLog);
   }
+  let agentLog: VaultConfigAgentLog | undefined;
+  if ('agentLog' in value) {
+    agentLog = parseAgentLog(value.agentLog);
+  }
   const parsed: VaultConfig = {
     rel: {
       strict: rel.strict,
@@ -86,13 +109,22 @@ export function parseVaultConfig(value: unknown): VaultConfig {
       'remoteAllowlist tiene duplicados',
     ),
   };
-  const withOptional = {
-    ...parsed,
-    ...(assetsVersion !== undefined ? { assetsVersion } : {}),
-    ...(assets !== undefined ? { assets } : {}),
-    ...(commandLog !== undefined ? { commandLog } : {}),
-  };
-  return withOptional;
+  const withAssets =
+    assetsVersion !== undefined && assets !== undefined
+      ? { ...parsed, assetsVersion, assets }
+      : assetsVersion !== undefined
+        ? { ...parsed, assetsVersion }
+        : assets !== undefined
+          ? { ...parsed, assets }
+          : parsed;
+  let result: VaultConfig = withAssets;
+  if (commandLog !== undefined) {
+    result = { ...result, commandLog };
+  }
+  if (agentLog !== undefined) {
+    result = { ...result, agentLog };
+  }
+  return result;
 }
 
 function parseCommandLogConfig(value: unknown): VaultConfig['commandLog'] {
@@ -102,6 +134,36 @@ function parseCommandLogConfig(value: unknown): VaultConfig['commandLog'] {
   assertExactKeys(value, ['enabled'], 'commandLog tiene que tener exactamente la clave enabled');
   if (typeof value.enabled !== 'boolean') {
     throw configInvalid('commandLog.enabled tiene que ser booleano');
+  }
+  return { enabled: value.enabled };
+}
+
+function parseAgentLog(value: unknown): VaultConfigAgentLog {
+  if (!isRecord(value)) {
+    throw configInvalid('agentLog tiene que ser un objeto');
+  }
+  assertAllowedKeys(
+    value,
+    ['enabled'],
+    ['maxBytes'],
+    'agentLog tiene que tener exactamente las claves enabled (maxBytes es opcional)',
+  );
+  if (typeof value.enabled !== 'boolean') {
+    throw configInvalid('agentLog.enabled tiene que ser booleano');
+  }
+  let maxBytes: number | undefined;
+  if ('maxBytes' in value) {
+    if (
+      typeof value.maxBytes !== 'number' ||
+      !Number.isInteger(value.maxBytes) ||
+      value.maxBytes < 1
+    ) {
+      throw configInvalid('agentLog.maxBytes tiene que ser un entero positivo');
+    }
+    maxBytes = value.maxBytes;
+  }
+  if (maxBytes !== undefined) {
+    return { enabled: value.enabled, maxBytes };
   }
   return { enabled: value.enabled };
 }
@@ -176,6 +238,13 @@ function serializeVaultConfig(config: VaultConfig): string {
   }
   if (config.commandLog !== undefined) {
     body.commandLog = { enabled: config.commandLog.enabled };
+  }
+  if (config.agentLog !== undefined) {
+    const agentLog: Record<string, unknown> = { enabled: config.agentLog.enabled };
+    if (config.agentLog.maxBytes !== undefined) {
+      agentLog.maxBytes = config.agentLog.maxBytes;
+    }
+    body.agentLog = agentLog;
   }
   return `${JSON.stringify(body, null, 2)}\n`;
 }

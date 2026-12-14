@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { createDefaultVaultConfig, writeVaultConfig } from './config.ts';
 import { withTemp } from './fixture.ts';
 import { GAVETA_DIRECTORY } from './constants.ts';
+import { computeLogStats } from '../stats.ts';
 import {
   COMMAND_LOG_RELATIVE,
   appendCommandLogEntry,
@@ -87,6 +88,44 @@ describe('appendCommandLogEntry', () => {
         ok: true,
       });
       expect(wrote).toBe(false);
+    });
+  });
+
+  it('writes lines that readCommandLog and computeLogStats consume like hand-authored JSONL', async () => {
+    await withTemp(async (parent) => {
+      const root = await makeVault(parent, {
+        ...createDefaultVaultConfig(),
+        commandLog: { enabled: true },
+      });
+      const now = '2026-10-26T12:00:00.000Z';
+      const samples = [
+        {
+          ts: '2026-10-26T10:00:00.000Z',
+          command: 'new',
+          ok: true,
+          durationMs: 100,
+          outgoingLinks: 2,
+        },
+        {
+          ts: '2026-10-25T10:00:00.000Z',
+          command: 'new',
+          ok: false,
+          durationMs: 50,
+          validationErrors: 3,
+        },
+        {
+          ts: '2026-10-24T10:00:00.000Z',
+          command: 'search',
+          ok: true,
+          durationMs: 400,
+        },
+      ] as const;
+      for (const sample of samples) {
+        expect(await appendCommandLogEntry(root, sample)).toBe(true);
+      }
+      const entries = await readCommandLog(root);
+      expect(entries).toEqual([...samples]);
+      expect(computeLogStats(entries ?? [], { now })).toEqual(computeLogStats(samples, { now }));
     });
   });
 

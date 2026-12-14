@@ -11,6 +11,7 @@ it('prefers the note id over the path for stable viewer URLs', () => {
       title: 'T',
       type: 'doc',
       tags: [],
+      status: 'none',
       aliases: [],
     }),
   ).toBe(ULID);
@@ -24,6 +25,7 @@ it('exposes a render id only for indexed ULIDs', () => {
       title: 'T',
       type: 'doc',
       tags: [],
+      status: 'none',
       aliases: [],
     }),
   ).toBe(ULID);
@@ -34,6 +36,7 @@ it('exposes a render id only for indexed ULIDs', () => {
       title: 'T',
       type: null,
       tags: [],
+      status: 'none',
       aliases: [],
     }),
   ).toBeNull();

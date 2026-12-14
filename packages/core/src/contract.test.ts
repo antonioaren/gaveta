@@ -461,6 +461,7 @@ describe('links, rel, and the document shell', () => {
     expect(DOCUMENT_SHELL.optionalMeta).toEqual([
       'gaveta:tags',
       'gaveta:aliases',
+      'gaveta:status',
       'gaveta:updated',
       'gaveta:artifact-cdn',
       'gaveta:mermaid',

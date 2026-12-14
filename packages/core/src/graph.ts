@@ -8,7 +8,7 @@
  * edges and never exceeds 3.
  */
 
-import { isNoteType, type NoteType } from './contract.ts';
+import { isNoteStatus, isNoteType, type NoteStatus, type NoteType } from './contract.ts';
 import { GavetaError } from './errors.ts';
 import type { NoteLinkKind } from './parser.ts';
 import {
@@ -34,8 +34,8 @@ export function notePathInFolder(notePath: string, folder: string): boolean {
   return notePath.startsWith(`${folder}/`);
 }
 
-const FILTER_KEYS = ['type', 'tag', 'rel', 'folder'] as const;
-const LOCAL_KEYS = ['depth', 'type', 'tag', 'rel', 'folder'] as const;
+const FILTER_KEYS = ['type', 'status', 'tag', 'rel', 'folder'] as const;
+const LOCAL_KEYS = ['depth', 'type', 'status', 'tag', 'rel', 'folder'] as const;
 
 export interface GraphNode {
   /** Note path, or `ghost:` plus the pending title. */
@@ -61,6 +61,7 @@ export interface Graph {
 
 export interface GraphFilters {
   readonly type?: NoteType;
+  readonly status?: NoteStatus;
   readonly tag?: string;
   readonly rel?: string;
   readonly folder?: string;
@@ -99,6 +100,7 @@ export interface Backlink {
 
 interface NormalizedFilters {
   readonly type: NoteType | null;
+  readonly status: NoteStatus | null;
   readonly tag: string | null;
   readonly rel: string | null;
   readonly folder: string | null;
@@ -114,6 +116,7 @@ interface Catalog {
 
 const EMPTY_FILTERS: NormalizedFilters = {
   type: null,
+  status: null,
   tag: null,
   rel: null,
   folder: null,
@@ -501,6 +504,9 @@ function noteMatches(note: IndexedNote, filters: NormalizedFilters): boolean {
   if (filters.type !== null && note.type !== filters.type) {
     return false;
   }
+  if (filters.status !== null && note.status !== filters.status) {
+    return false;
+  }
   if (filters.tag !== null && !note.tags.includes(filters.tag)) {
     return false;
   }
@@ -638,10 +644,22 @@ function compareEdge(left: GraphEdge, right: GraphEdge): number {
 function filtersFrom(record: Record<string, unknown>): NormalizedFilters {
   return {
     type: optionalType(record),
+    status: optionalStatus(record),
     tag: optionalText(record, 'tag'),
     rel: optionalText(record, 'rel'),
     folder: optionalFolder(record),
   };
+}
+
+function optionalStatus(record: Record<string, unknown>): NoteStatus | null {
+  if (!Object.hasOwn(record, 'status')) {
+    return null;
+  }
+  const value = record.status;
+  if (typeof value !== 'string' || !isNoteStatus(value)) {
+    throw new GavetaError('E_ARG_INVALID');
+  }
+  return value;
 }
 
 function optionalType(record: Record<string, unknown>): NoteType | null {

@@ -16,7 +16,9 @@ import {
 import { useNewNoteDialog } from '../new-note/useNewNoteDialog.ts';
 import { ghostCreateCommand } from './ghost-create-command.ts';
 import { useI18n } from '../i18n/useI18n.ts';
+import { noteStatusMessageKey } from '../i18n/note-status-label.ts';
 import { noteTypeMessageKey } from '../i18n/note-type-label.ts';
+import type { NoteLifecycleStatus } from '../api/types.ts';
 import type { CreateNoteType } from '../new-note/note-types.ts';
 import { GRAPH_LEGEND_ENTRIES, graphNodeCssClass } from './graph-node-style.ts';
 import { useForceLayout } from './useForceLayout.ts';
@@ -27,9 +29,18 @@ const LAYOUT_HEIGHT = 800;
 
 const FILTER_TYPES: readonly CreateNoteType[] = ['doc', 'slides', 'todo'];
 
+const FILTER_STATUSES: readonly NoteLifecycleStatus[] = [
+  'none',
+  'active',
+  'on-hold',
+  'completed',
+  'dropped',
+];
+
 function emptyFilters(): GraphFilterState {
   return {
     type: null,
+    status: null,
     tag: null,
     rel: null,
     folder: null,
@@ -141,7 +152,7 @@ export function GlobalGraphView() {
           <label className="field">
             <span className="field__label">{t('web.common.type')}</span>
             <select
-              className="field__control"
+              className="field__control ui-select"
               value={filters.type ?? ''}
               onChange={(event) => {
                 const value = event.target.value;
@@ -157,9 +168,31 @@ export function GlobalGraphView() {
             </select>
           </label>
           <label className="field">
+            <span className="field__label">{t('web.graph.field.status')}</span>
+            <select
+              className="field__control ui-select"
+              data-testid="graph-filter-status"
+              value={filters.status ?? ''}
+              onChange={(event) => {
+                const value = event.target.value;
+                setFilters((current) => ({
+                  ...current,
+                  status: value.length === 0 ? null : value,
+                }));
+              }}
+            >
+              <option value="">{t('web.common.allMasculine')}</option>
+              {FILTER_STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {t(noteStatusMessageKey(status))}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
             <span className="field__label">{t('web.graph.field.folder')}</span>
             <select
-              className="field__control"
+              className="field__control ui-select"
               value={filters.folder ?? ''}
               onChange={(event) => {
                 const value = event.target.value;
@@ -180,7 +213,7 @@ export function GlobalGraphView() {
           <label className="field">
             <span className="field__label">{t('web.common.tag')}</span>
             <select
-              className="field__control"
+              className="field__control ui-select"
               value={filters.tag ?? ''}
               onChange={(event) => {
                 const value = event.target.value;
@@ -198,7 +231,7 @@ export function GlobalGraphView() {
           <label className="field">
             <span className="field__label">{t('web.graph.field.rel')}</span>
             <select
-              className="field__control"
+              className="field__control ui-select"
               value={filters.rel ?? ''}
               onChange={(event) => {
                 const value = event.target.value;
@@ -382,7 +415,7 @@ export function GlobalGraphView() {
                 <p className="graph-view__ghost-hint">{t('web.graph.ghost.hint')}</p>
                 <button
                   type="button"
-                  className="topbar__button topbar__button--primary"
+                  className="ui-btn ui-btn--primary ui-btn--sm"
                   onClick={() => {
                     openNewNote({
                       title: selectedGhost.title,
@@ -394,7 +427,7 @@ export function GlobalGraphView() {
                 </button>
                 <button
                   type="button"
-                  className="topbar__button"
+                  className="ui-btn ui-btn--ghost ui-btn--sm"
                   onClick={() => void copyGhostCommand()}
                 >
                   {t('web.graph.copyCli')}

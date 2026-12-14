@@ -59,6 +59,7 @@
   "cli.human.meta.list_duplicates": "La lista de {label} tiene repetidos.",
   "cli.human.meta.missing_valid": "Faltan {label} válidos.",
   "cli.human.meta.not_saved_warnings": "La nota no se guardó por avisos del validador.\n",
+  "cli.human.meta.read_line": "{path} · estado {status}",
   "cli.human.meta.updated": "Metadatos actualizados en {path}\n{hash}\n",
   "cli.human.migration.failure_line": "- {sourceMd} → {target}: {code} — {reason}",
   "cli.human.migration.conflict_line": "- {path}: {code} — {reason} ({detail})",

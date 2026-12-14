@@ -1,12 +1,14 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useLocation, useParams } from 'react-router-dom';
+import { parseLocationSectionHash } from '../links/gaveta-note-link.ts';
 import type { NoteListItem } from '../api/types.ts';
 import { fetchNoteHtml } from '../api/note-read.ts';
-import { VisualNoteEditor } from '../editor/VisualNoteEditor.tsx';
+import { VisualNoteEditor, type VisualNoteEditorHandle } from '../editor/VisualNoteEditor.tsx';
+import { Button } from '../ui/Button.tsx';
 import { isGhostViewerRef } from '../new-note/ghost-viewer-ref.ts';
 import { useNewNoteDialog } from '../new-note/useNewNoteDialog.ts';
 import { isNoteUlid } from '../notes/viewer-ref.ts';
-import { NoteOpsMenuButtons } from '../note-ops/NoteOpsMenu.tsx';
+import { NoteOpsMenuButtons, NoteToolbarPrimary } from '../note-ops/NoteOpsMenu.tsx';
 import type { NoteOpKind, NoteOpTarget } from '../note-ops/note-op-target.ts';
 import { noteOpTargetFromListItem } from '../note-ops/note-op-target.ts';
 import { useTabs } from '../tabs/useTabs.ts';
@@ -17,6 +19,7 @@ import { NoteMetaPanel } from './NoteMetaPanel.tsx';
 import { useI18n } from '../i18n/useI18n.ts';
 import { messageFromCaught } from '../i18n/api-error-message.ts';
 import { useRenderBridgeHost } from './useRenderBridgeHost.ts';
+import { CopyGavetaLinkButton } from './CopyGavetaLinkButton.tsx';
 
 interface NotePaneProps {
   readonly notes: readonly NoteListItem[];
@@ -32,10 +35,14 @@ interface EditDraft {
 export function NotePane({ notes, onNoteOp, onExportNote }: NotePaneProps) {
   const { t } = useI18n();
   const { ref: encodedRef } = useParams();
+  const location = useLocation();
+  const sectionId = useMemo(() => parseLocationSectionHash(location.hash), [location.hash]);
   const tabState = useTabs();
   const { openNewNote } = useNewNoteDialog();
   const { tabs, activeTabId } = tabState;
   const iframeWindowRef = useRef<Window | null>(null);
+  const visualEditorRef = useRef<VisualNoteEditorHandle | null>(null);
+  const [visualSaving, setVisualSaving] = useState(false);
   const [codeModeForRef, setCodeModeForRef] = useState<string | null>(null);
   const [editTargetRef, setEditTargetRef] = useState<string | null>(null);
   const [draft, setDraft] = useState<EditDraft | null>(null);
@@ -149,44 +156,60 @@ export function NotePane({ notes, onNoteOp, onExportNote }: NotePaneProps) {
 
   const canEdit = !deleted && noteId !== null;
   const showModeButtons = canEdit && !editingAny;
+  const showVisualEditActions = inVisualEdit;
 
   return (
     <section className="note-pane" aria-label={t('web.note.aria')}>
-      <header className="note-pane__header">
-        <div className="note-pane__header-main">
-          <h1 className="note-pane__title">{activeTab.title}</h1>
-          <p className="note-pane__path">{activeTab.path}</p>
+      <header className="note-toolbar">
+        <div className="note-toolbar__leading">
+          <h1 className="note-toolbar__title">{activeTab.title}</h1>
+          <p className="note-toolbar__path">{activeTab.path}</p>
           {taskError !== null && !editingAny ? (
             <p className="note-pane__error" role="alert">
               {taskError}
             </p>
           ) : null}
         </div>
-        <div className="note-pane__actions">
-          {showModeButtons ? (
-            <button
-              type="button"
-              className="note-pane__edit-button"
-              data-testid="note-edit-button"
-              disabled={loadingEdit}
-              onClick={() => {
-                void startEdit();
-              }}
-            >
-              {loadingEdit ? t('web.common.opening') : t('web.note.edit')}
-            </button>
+        <div className="note-toolbar__actions">
+          {showVisualEditActions ? (
+            <div className="note-toolbar__edit-actions">
+              <Button
+                variant="primary"
+                size="sm"
+                data-testid="visual-editor-save"
+                disabled={visualSaving}
+                onClick={() => {
+                  visualEditorRef.current?.save();
+                }}
+              >
+                {visualSaving ? t('web.common.saving') : t('web.common.save')}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                data-testid="visual-editor-cancel"
+                disabled={visualSaving}
+                onClick={() => {
+                  visualEditorRef.current?.cancel();
+                }}
+              >
+                {t('web.common.cancel')}
+              </Button>
+            </div>
           ) : null}
           {showModeButtons ? (
-            <button
-              type="button"
-              className="note-pane__mode-button"
-              data-testid="enter-code-mode"
-              onClick={enterCodeMode}
-            >
-              {t('web.note.mode.code')}
-            </button>
+            <>
+              <CopyGavetaLinkButton noteId={noteId} noteRef={activeTab.ref} sectionId={sectionId} />
+              <NoteToolbarPrimary
+                loadingEdit={loadingEdit}
+                onEdit={() => {
+                  void startEdit();
+                }}
+                onCodeMode={enterCodeMode}
+              />
+            </>
           ) : null}
-          {opTarget !== null ? (
+          {showModeButtons && opTarget !== null ? (
             <NoteOpsMenuButtons
               target={opTarget}
               onOpen={onNoteOp}
@@ -212,7 +235,7 @@ export function NotePane({ notes, onNoteOp, onExportNote }: NotePaneProps) {
           {ghostRef !== null ? (
             <button
               type="button"
-              className="topbar__button topbar__button--primary"
+              className="ui-btn ui-btn--primary ui-btn--md"
               onClick={() => {
                 openNewNote({ title: ghostRef, replaceTabRef: ghostRef });
               }}
@@ -227,6 +250,7 @@ export function NotePane({ notes, onNoteOp, onExportNote }: NotePaneProps) {
           noteRef={activeTab.ref}
           noteId={noteId}
           path={activeTab.path}
+          scrollSectionId={sectionId}
           onExit={() => {
             setCodeModeForRef(null);
           }}
@@ -236,6 +260,7 @@ export function NotePane({ notes, onNoteOp, onExportNote }: NotePaneProps) {
         />
       ) : activeDraft !== null ? (
         <VisualNoteEditor
+          ref={visualEditorRef}
           noteRef={activeTab.ref}
           noteId={noteId}
           notePath={activeTab.path}
@@ -249,25 +274,29 @@ export function NotePane({ notes, onNoteOp, onExportNote }: NotePaneProps) {
           onReload={(html, hash) => {
             setDraft({ html, hash });
           }}
+          onSavingChange={setVisualSaving}
         />
       ) : (
         <>
-          {listItem !== null ? (
-            <NoteMetaPanel
-              key={activeTab.ref}
-              noteRef={activeTab.ref}
-              initialTags={listItem.tags}
-              initialAliases={listItem.aliases}
+          <div className="note-pane__stage">
+            {listItem !== null ? (
+              <NoteMetaPanel
+                key={activeTab.ref}
+                noteRef={activeTab.ref}
+                initialTags={listItem.tags}
+                initialAliases={listItem.aliases}
+              />
+            ) : null}
+            <NoteRenderFrame
+              noteId={noteId}
+              title={activeTab.title}
+              reloadGeneration={reloadKey}
+              scrollSectionId={sectionId}
+              onIframeWindow={(window) => {
+                iframeWindowRef.current = window;
+              }}
             />
-          ) : null}
-          <NoteRenderFrame
-            noteId={noteId}
-            title={activeTab.title}
-            reloadGeneration={reloadKey}
-            onIframeWindow={(window) => {
-              iframeWindowRef.current = window;
-            }}
-          />
+          </div>
         </>
       )}
     </section>
