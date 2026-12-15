@@ -20,6 +20,10 @@ export interface VaultConfig {
   assetsVersion?: string;
   /** sha256 hex of last gaveta-written content per vault asset path */
   assets?: Record<string, string>;
+  /** Optional local command log for `gaveta stats` (`.gaveta/log.jsonl`). */
+  commandLog?: {
+    readonly enabled: boolean;
+  };
   agentLog?: VaultConfigAgentLog;
 }
 
@@ -54,8 +58,8 @@ export function parseVaultConfig(value: unknown): VaultConfig {
   assertAllowedKeys(
     value,
     ['rel', 'remoteAllowlist'],
-    ['assetsVersion', 'assets', 'agentLog'],
-    'tiene que tener exactamente las claves rel y remoteAllowlist (assetsVersion, assets y agentLog son opcionales)',
+    ['assetsVersion', 'assets', 'commandLog', 'agentLog'],
+    'tiene que tener exactamente las claves rel y remoteAllowlist (assetsVersion, assets, commandLog y agentLog son opcionales)',
   );
   const rel = value.rel;
   if (!isRecord(rel)) {
@@ -79,6 +83,10 @@ export function parseVaultConfig(value: unknown): VaultConfig {
   let assets: Record<string, string> | undefined;
   if ('assets' in value) {
     assets = parseAssetHashes(value.assets);
+  }
+  let commandLog: VaultConfig['commandLog'];
+  if ('commandLog' in value) {
+    commandLog = parseCommandLogConfig(value.commandLog);
   }
   let agentLog: VaultConfigAgentLog | undefined;
   if ('agentLog' in value) {
@@ -109,10 +117,25 @@ export function parseVaultConfig(value: unknown): VaultConfig {
         : assets !== undefined
           ? { ...parsed, assets }
           : parsed;
-  if (agentLog !== undefined) {
-    return { ...withAssets, agentLog };
+  let result: VaultConfig = withAssets;
+  if (commandLog !== undefined) {
+    result = { ...result, commandLog };
   }
-  return withAssets;
+  if (agentLog !== undefined) {
+    result = { ...result, agentLog };
+  }
+  return result;
+}
+
+function parseCommandLogConfig(value: unknown): VaultConfig['commandLog'] {
+  if (!isRecord(value)) {
+    throw configInvalid('commandLog tiene que ser un objeto');
+  }
+  assertExactKeys(value, ['enabled'], 'commandLog tiene que tener exactamente la clave enabled');
+  if (typeof value.enabled !== 'boolean') {
+    throw configInvalid('commandLog.enabled tiene que ser booleano');
+  }
+  return { enabled: value.enabled };
 }
 
 function parseAgentLog(value: unknown): VaultConfigAgentLog {
@@ -212,6 +235,9 @@ function serializeVaultConfig(config: VaultConfig): string {
   }
   if (config.assets !== undefined && Object.keys(config.assets).length > 0) {
     body.assets = config.assets;
+  }
+  if (config.commandLog !== undefined) {
+    body.commandLog = { enabled: config.commandLog.enabled };
   }
   if (config.agentLog !== undefined) {
     const agentLog: Record<string, unknown> = { enabled: config.agentLog.enabled };
