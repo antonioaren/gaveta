@@ -34,6 +34,19 @@ function expectInvalid(value: unknown, detail: string): void {
   );
 }
 
+it('parses commandLog when enabled opt-in is set', () => {
+  const parsed = parseVaultConfig({ ...defaultConfig, commandLog: { enabled: true } });
+  expect(parsed.commandLog).toEqual({ enabled: true });
+  expectInvalid(
+    { ...defaultConfig, commandLog: { enabled: 'yes' } },
+    'commandLog.enabled tiene que ser booleano',
+  );
+  expectInvalid(
+    { ...defaultConfig, commandLog: { enabled: true, extra: true } },
+    'commandLog tiene que tener exactamente la clave enabled',
+  );
+});
+
 it('parses agentLog settings with defaults when omitted', () => {
   const parsed = parseVaultConfig(defaultConfig);
   expect(resolveAgentLogSettings(parsed)).toEqual({
@@ -73,11 +86,11 @@ it('rejects shapes that are not the vault config', () => {
   expectInvalid('{}', 'la raíz tiene que ser un objeto');
   expectInvalid(
     { rel: defaultConfig.rel },
-    'tiene que tener exactamente las claves rel y remoteAllowlist (assetsVersion, assets y agentLog son opcionales)',
+    'tiene que tener exactamente las claves rel y remoteAllowlist (assetsVersion, assets, commandLog y agentLog son opcionales)',
   );
   expectInvalid(
     { ...defaultConfig, extra: true },
-    'tiene que tener exactamente las claves rel y remoteAllowlist (assetsVersion, assets y agentLog son opcionales)',
+    'tiene que tener exactamente las claves rel y remoteAllowlist (assetsVersion, assets, commandLog y agentLog son opcionales)',
   );
   expectInvalid({ rel: null, remoteAllowlist: [] }, 'rel tiene que ser un objeto');
   expectInvalid(
