@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   DEFAULT_DEV_VAULT_DIR,
   SEED_NOTE_PATHS,
@@ -31,13 +31,25 @@ it('resolveSeedVaultRoot defaults to .dev-vault', () => {
   expect(resolveSeedVaultRoot('custom/path')).toBe('custom/path');
 });
 
-it('seedDevVault writes expected notes, passes validate, and is idempotent', async () => {
-  const parent = mkdtempSync(join(tmpdir(), 'gaveta-seed-test-'));
-  const neighbor = join(parent, 'outside-neighbor.txt');
-  try {
-    writeFileSync(neighbor, 'untouched', 'utf8');
-    const vaultRoot = join(parent, 'vault');
+describe.sequential('seedDevVault', () => {
+  let parent = '';
+  let vaultRoot = '';
+  const neighbor = () => join(parent, 'outside-neighbor.txt');
+
+  beforeAll(async () => {
+    parent = mkdtempSync(join(tmpdir(), 'gaveta-seed-test-'));
+    writeFileSync(neighbor(), 'untouched', 'utf8');
+    vaultRoot = join(parent, 'vault');
     await seedDevVault(vaultRoot);
+  });
+
+  afterAll(() => {
+    if (parent.length > 0) {
+      rmSync(parent, { recursive: true, force: true });
+    }
+  });
+
+  it('writes expected notes, seed manifest, and passes validate', () => {
     for (const relative of SEED_NOTE_PATHS) {
       expect(readFileSync(join(vaultRoot, relative), 'utf8').length).toBeGreaterThan(20);
     }
@@ -47,15 +59,15 @@ it('seedDevVault writes expected notes, passes validate, and is idempotent', asy
     expect(manifest.version).toBe(SEED_VERSION);
     expect(manifest.paths).toEqual(SEED_NOTE_PATHS);
     runValidate(vaultRoot);
+    expect(readFileSync(neighbor(), 'utf8')).toBe('untouched');
+  });
 
+  it('is idempotent on a second run', async () => {
     await seedDevVault(vaultRoot);
     for (const relative of SEED_NOTE_PATHS) {
       expect(readFileSync(join(vaultRoot, relative), 'utf8').length).toBeGreaterThan(20);
     }
     runValidate(vaultRoot);
-
-    expect(readFileSync(neighbor, 'utf8')).toBe('untouched');
-  } finally {
-    rmSync(parent, { recursive: true, force: true });
-  }
+    expect(readFileSync(neighbor(), 'utf8')).toBe('untouched');
+  });
 });
