@@ -9,7 +9,7 @@ import {
   SEED_VERSION,
   resolveSeedVaultRoot,
   seedDevVault,
-} from './lib/seed-dev-vault.ts';
+} from '../tests/lib/seed-dev-vault.ts';
 
 const REPO_ROOT = join(import.meta.dirname, '..');
 const GAVETA_BIN = join(REPO_ROOT, 'packages/cli/bin/gaveta.js');
@@ -31,7 +31,7 @@ it('resolveSeedVaultRoot defaults to .dev-vault', () => {
   expect(resolveSeedVaultRoot('custom/path')).toBe('custom/path');
 });
 
-describe.sequential('seedDevVault', () => {
+describe('seedDevVault', { concurrent: false }, () => {
   let parent = '';
   let vaultRoot = '';
   const neighbor = () => join(parent, 'outside-neighbor.txt');
