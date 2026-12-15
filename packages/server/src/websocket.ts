@@ -1,6 +1,6 @@
 import websocket from '@fastify/websocket';
 import type { FastifyInstance } from 'fastify';
-import type { RawData, WebSocket } from 'ws';
+import type { RawData } from 'ws';
 import { formatMessage, type Locale, type MessageKey } from '@gaveta/i18n';
 import { tokensMatch } from './auth.ts';
 import {
@@ -22,6 +22,16 @@ const ERROR_MESSAGE = 'error';
 interface ClientAuthMessage {
   readonly type: typeof AUTH_MESSAGE;
   readonly token: string;
+}
+
+/** Minimal `ws` surface used by Fastify's websocket handler (not always typed as `WebSocket`). */
+interface VaultWsSocket {
+  readonly readyState: number;
+  readonly OPEN: number;
+  send(data: string): void;
+  close(code: number, reason: string): void;
+  on(event: 'close' | 'error', listener: () => void): void;
+  on(event: 'message', listener: (raw: RawData) => void): void;
 }
 
 export async function registerVaultWebSocket(
@@ -123,7 +133,7 @@ function wsText(key: MessageKey, locale: Locale): string {
   return formatMessage(key, locale);
 }
 
-function sendBusEvent(socket: WebSocket, event: VaultNoteEvent | VaultAgentEvent): void {
+function sendBusEvent(socket: VaultWsSocket, event: VaultNoteEvent | VaultAgentEvent): void {
   const payload = JSON.stringify(event);
   if (Buffer.byteLength(payload, 'utf8') > WS_MAX_MESSAGE_BYTES) {
     return;
@@ -133,7 +143,7 @@ function sendBusEvent(socket: WebSocket, event: VaultNoteEvent | VaultAgentEvent
   }
 }
 
-function sendError(socket: WebSocket, code: string, message: string): void {
+function sendError(socket: VaultWsSocket, code: string, message: string): void {
   if (socket.readyState !== socket.OPEN) {
     return;
   }

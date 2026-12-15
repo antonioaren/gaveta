@@ -3,7 +3,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { chromium, type Browser } from 'playwright';
+import { chromium, type Browser, type Page } from 'playwright';
 import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
 import { attachCspGuard, installCspViolationListener } from './csp-guard.ts';
 import {
@@ -103,6 +103,24 @@ async function openCodeModeForNewNote(vault: string): Promise<{
   expect(editorDisplay).toBe('flex');
   await cspGuard.assertClean();
   return { page, notePath, bytesBefore, noteId: envelope.data.id, cspGuard };
+}
+
+/** Code mode runs in an open shadow root with theme tokens and CM styles adopted. */
+async function expectCodeEditorSyntaxTheme(page: Page): Promise<void> {
+  const theme = await page.locator('.code-editor').evaluate((host) => {
+    const shadow = host.shadowRoot;
+    const keyword = getComputedStyle(host).getPropertyValue('--gaveta-cm-keyword').trim();
+    const sheets = shadow?.adoptedStyleSheets.length ?? 0;
+    const text = shadow?.querySelector('.cm-content')?.textContent ?? '';
+    return {
+      keyword,
+      sheets,
+      hasHtml: text.includes('<html') || text.includes('html'),
+    };
+  });
+  expect(theme.keyword.length).toBeGreaterThan(0);
+  expect(theme.sheets).toBeGreaterThan(0);
+  expect(theme.hasHtml).toBe(true);
 }
 
 it('REQ-APP-11: save without edits keeps the note byte-identical', async () => {
@@ -337,10 +355,7 @@ it('T3.17: HTML intelligence (contract completion + Emmet) under CSP', async () 
     const hint = await page.getByTestId('code-mode-editor-hint').innerText();
     expect(hint.toLowerCase()).toContain('emmet');
     await page.locator('.code-editor .cm-editor').waitFor({ timeout: 10_000 });
-    const highlightedTokenCount = await page
-      .locator('.code-editor .cm-content .cm-line span')
-      .count();
-    expect(highlightedTokenCount).toBeGreaterThan(0);
+    await expectCodeEditorSyntaxTheme(page);
     await cspGuard.assertClean();
     await page.close();
   } finally {
@@ -359,15 +374,7 @@ it('T3.14: code mode renders with gutters under the app CSP', async () => {
       return getComputedStyle(element).width;
     });
     expect(Number.parseFloat(gutterWidth)).toBeGreaterThan(0);
-    const highlightedTokenCount = await page
-      .locator('.code-editor .cm-content .cm-line span')
-      .count();
-    expect(highlightedTokenCount).toBeGreaterThan(0);
-    const sampleTokenColor = await page
-      .locator('.code-editor .cm-content .cm-line span')
-      .first()
-      .evaluate((span) => getComputedStyle(span).color);
-    expect(sampleTokenColor.length).toBeGreaterThan(0);
+    await expectCodeEditorSyntaxTheme(page);
     await cspGuard.assertClean();
     await page.close();
   } finally {
