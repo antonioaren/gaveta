@@ -124,9 +124,12 @@ git clone https://github.com/antonioaren/gaveta.git
 cd gaveta
 corepack enable
 pnpm install
+pnpm seed
 pnpm check
 pnpm dev
 ```
+
+`pnpm seed` creates the demo vault in `.dev-vault/` (idempotent; pass another path as the script argument).
 
 See **[AGENTS.md](AGENTS.md)** and **[Contributing](CONTRIBUTING.md)**.
 
