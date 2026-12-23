@@ -16,8 +16,8 @@
   },
   "dependencies": {
     "@gaveta/core": "workspace:*",
-    "@tiptap/core": "3.35.2",
-    "@tiptap/pm": "3.35.2",
+    "@tiptap/core": "3.35.3",
+    "@tiptap/pm": "3.35.3",
     "parse5": "8.1.1"
   },
   "devDependencies": {
