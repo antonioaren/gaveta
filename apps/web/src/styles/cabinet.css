@@ -855,47 +855,6 @@ details[open] > summary > .connections__chevron {
   color: var(--color-danger);
 }
 
-.connections-graph {
-  display: block;
-  width: 100%;
-  max-width: 320px;
-  height: auto;
-}
-
-.connections-graph__edge {
-  stroke: var(--color-muted);
-  stroke-width: 1.5;
-}
-
-.connections-graph__node {
-  stroke: var(--color-bg);
-  stroke-width: 3;
-  cursor: pointer;
-}
-
-.connections-graph__node--ghost {
-  fill: var(--color-muted);
-}
-
-.connections-graph__node--center {
-  fill: var(--shell-here);
-}
-
-.connections-graph__node:focus-visible {
-  outline: none;
-  stroke: var(--color-focus);
-}
-
-.connections-graph__label {
-  fill: var(--color-text);
-  font: 500 12px var(--font-sans);
-  paint-order: stroke;
-  pointer-events: none;
-  stroke: var(--color-bg);
-  stroke-width: 4px;
-  text-anchor: middle;
-}
-
 .connections__link:focus-visible,
 .connections__section-summary:focus-visible,
 .health__finding:focus-visible {

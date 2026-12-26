@@ -1,5 +1,11 @@
+import { layoutCards } from './card-layout.ts';
+import { seededRandom } from './seeded-random.ts';
+
 export interface ForceLayoutNode {
   readonly key: string;
+  /** Size on the board. Nodes with a size never share space; without one they are points. */
+  readonly width?: number;
+  readonly height?: number;
 }
 
 export interface ForceLayoutEdge {
@@ -16,10 +22,13 @@ export interface ForceLayoutOptions {
   readonly width: number;
   readonly height: number;
   readonly maxIterations?: number;
+  /** Free space kept around sized nodes. */
+  readonly gap?: number;
 }
 
 const DEFAULT_MAX_ITERATIONS = 48;
-const LARGE_GRAPH_NODE_THRESHOLD = 120;
+const DEFAULT_GAP = 14;
+export const LARGE_GRAPH_NODE_THRESHOLD = 120;
 const LARGE_GRAPH_MAX_ITERATIONS = 24;
 const REPULSION_SAMPLE_SIZE = 32;
 
@@ -34,13 +43,18 @@ export function resolveLayoutIterations(nodeCount: number, requested?: number): 
   return DEFAULT_MAX_ITERATIONS;
 }
 
-function sampleKeys(keys: readonly string[], self: string, count: number): string[] {
+function sampleKeys(
+  keys: readonly string[],
+  self: string,
+  count: number,
+  random: () => number,
+): string[] {
   if (keys.length <= count + 1) {
     return keys.filter((key) => key !== self);
   }
   const picked = new Set<string>();
   while (picked.size < count) {
-    const index = Math.floor(Math.random() * keys.length);
+    const index = Math.floor(random() * keys.length);
     const candidate = keys[index];
     if (candidate !== undefined && candidate !== self) {
       picked.add(candidate);
@@ -55,10 +69,31 @@ export function computeForceLayout(
   edges: readonly ForceLayoutEdge[],
   options: ForceLayoutOptions,
 ): Map<string, ForceLayoutPosition> {
+  const sized = nodes.some((node) => node.width !== undefined && node.height !== undefined);
+  if (!sized) {
+    return layoutPoints(nodes, edges, options);
+  }
+  // Above the threshold the all-pairs card forces cost too much: start from the sampled layout.
+  const start =
+    nodes.length > LARGE_GRAPH_NODE_THRESHOLD ? layoutPoints(nodes, edges, options) : null;
+  return layoutCards(
+    nodes.map((node) => ({ key: node.key, width: node.width ?? 0, height: node.height ?? 0 })),
+    edges,
+    { width: options.width, height: options.height, gap: options.gap ?? DEFAULT_GAP },
+    start,
+  );
+}
+
+function layoutPoints(
+  nodes: readonly ForceLayoutNode[],
+  edges: readonly ForceLayoutEdge[],
+  options: ForceLayoutOptions,
+): Map<string, ForceLayoutPosition> {
   const { width, height } = options;
   const iterations = resolveLayoutIterations(nodes.length, options.maxIterations);
   const keys = nodes.map((node) => node.key);
   const useSampling = nodes.length > LARGE_GRAPH_NODE_THRESHOLD;
+  const random = seededRandom(nodes.length);
 
   const positions = new Map<string, { x: number; y: number; vx: number; vy: number }>();
   const cx = width / 2;
@@ -86,7 +121,7 @@ export function computeForceLayout(
         continue;
       }
       const others = useSampling
-        ? sampleKeys(keys, left.key, REPULSION_SAMPLE_SIZE)
+        ? sampleKeys(keys, left.key, REPULSION_SAMPLE_SIZE, random)
         : keys.filter((key) => key !== left.key);
       for (const rightKey of others) {
         const b = positions.get(rightKey);

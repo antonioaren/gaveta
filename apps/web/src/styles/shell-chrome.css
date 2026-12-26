@@ -184,9 +184,7 @@
   color: var(--color-accent);
 }
 
-.ui-select,
-.tasks-view__filters select,
-.graph-view__filters select {
+.ui-select {
   appearance: none;
   min-height: 32px;
   padding: 0 var(--space-6) 0 var(--space-2);

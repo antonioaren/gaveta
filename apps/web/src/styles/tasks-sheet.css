@@ -1,1 +1,222 @@
 /* Tasks view as a sheet of paper (T3.26). */
+
+.shell__main--tasks {
+  container: tasks / inline-size;
+  box-sizing: border-box;
+  min-height: 0;
+  padding: var(--space-5) clamp(var(--space-3), 2vw, var(--space-6)) var(--space-8);
+  overflow: auto;
+}
+
+.tasks-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: clamp(var(--space-4), 3vw, 2.25rem);
+  border-radius: 6px;
+  background: var(--color-surface-elevated);
+}
+
+.tasks-view__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3) var(--space-5);
+}
+
+.tasks-view__heading {
+  flex: 1 1 15rem;
+}
+
+.tasks-view__title {
+  margin: 0;
+  font: 700 2.125rem/1.1 var(--font-label);
+}
+
+.tasks-view__summary {
+  margin: var(--space-1) 0 0;
+  color: var(--color-muted);
+  font: 500 0.9375rem/1.4 var(--font-sans);
+}
+
+.tasks-view__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.tasks-view__filters label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  color: var(--color-muted);
+  font: 500 0.875rem/1.3 var(--font-sans);
+}
+
+.tasks-view__filters :is(select, input) {
+  box-sizing: border-box;
+  min-width: 7.25rem;
+  min-height: 44px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background-color: var(--color-surface-elevated);
+  color: var(--color-text);
+  font: 500 1rem/1.4 var(--font-sans);
+}
+
+.tasks-view__filters input {
+  padding: 0 var(--space-3);
+}
+
+.tasks-view__table {
+  width: 100%;
+  border-collapse: collapse;
+  font: 500 1rem/1.5 var(--font-sans);
+}
+
+.tasks-view__table th,
+.tasks-view__table td {
+  padding: var(--space-2) var(--space-3) var(--space-2) 0;
+  border-bottom: 1px solid var(--color-hairline);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.tasks-view__table th {
+  color: var(--color-muted);
+  font: 600 1.0625rem/1.4 var(--font-label);
+}
+
+.tasks-view__cell--task {
+  width: 44%;
+}
+
+.tasks-view__task {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.tasks-view__task .ui-icon {
+  margin-top: 2px;
+  color: var(--color-muted);
+}
+
+.tasks-view__task--done {
+  color: var(--color-muted);
+}
+
+.tasks-view__task--done .ui-icon {
+  color: var(--color-accent-todo);
+}
+
+.tasks-view__task--done .tasks-view__text {
+  text-decoration: line-through;
+}
+
+.tasks-view__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.tasks-view__empty {
+  color: var(--color-muted);
+}
+
+.tasks-view__priority {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.tasks-view__steps {
+  display: flex;
+  gap: 2px;
+}
+
+.tasks-view__step {
+  width: 7px;
+  height: 14px;
+  border-radius: 1px;
+  background: var(--color-hairline);
+}
+
+.tasks-view__step--on {
+  background: var(--color-text);
+}
+
+.tasks-view__note-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-link);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.tasks-view__note-link .ui-icon {
+  flex: none;
+}
+
+.tasks-view__status {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.tasks-view__status--error {
+  color: var(--color-danger);
+}
+
+@container tasks (max-width: 44rem) {
+  .tasks-view__filters {
+    display: grid;
+    flex: 1 1 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tasks-view__filters :is(select, input) {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .tasks-view__table,
+  .tasks-view__table tbody {
+    display: block;
+  }
+
+  .tasks-view__table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .tasks-view__table tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--space-5);
+    padding: var(--space-3) 0 var(--space-1);
+    border-bottom: 1px solid var(--color-hairline);
+  }
+
+  .tasks-view__table td {
+    padding: 0;
+    border: 0;
+  }
+
+  .tasks-view__table .tasks-view__cell--task {
+    flex: 1 0 100%;
+    width: auto;
+  }
+}

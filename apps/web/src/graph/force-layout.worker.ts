@@ -6,6 +6,7 @@ export interface LayoutWorkerRequest {
   readonly edges: readonly ForceLayoutEdge[];
   readonly width: number;
   readonly height: number;
+  readonly gap: number;
 }
 
 export interface LayoutWorkerResponse {
@@ -18,8 +19,8 @@ export interface LayoutWorkerResponse {
 }
 
 self.onmessage = (event: MessageEvent<LayoutWorkerRequest>) => {
-  const { id, nodes, edges, width, height } = event.data;
-  const layout = computeForceLayout(nodes, edges, { width, height });
+  const { id, nodes, edges, width, height, gap } = event.data;
+  const layout = computeForceLayout(nodes, edges, { width, height, gap });
   const positions = [...layout.entries()].map(([key, pos]) => ({ key, x: pos.x, y: pos.y }));
   const response: LayoutWorkerResponse = { id, positions };
   self.postMessage(response);
