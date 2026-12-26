@@ -40,17 +40,18 @@ describe('theme showcase (file://)', () => {
     await openNote(page, 'light');
 
     const bodyBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    expect(bodyBg).toBe('rgb(244, 244, 245)');
+    expect(bodyBg).toBe('rgb(248, 250, 248)');
 
-    const calloutBorder = await page
-      .locator('aside.callout[data-kind="info"]')
-      .evaluate((node) => getComputedStyle(node).borderInlineStartColor);
-    expect(calloutBorder).toBe('rgb(67, 56, 202)');
+    const callout = await page.locator('aside.callout[data-kind="info"]').evaluate((node) => ({
+      background: getComputedStyle(node).backgroundColor,
+      sideBar: getComputedStyle(node).borderInlineStartWidth,
+    }));
+    expect(callout).toEqual({ background: 'rgb(230, 240, 243)', sideBar: '0px' });
 
     const pendingColor = await page
       .locator('a[data-g-pending]')
       .evaluate((node) => getComputedStyle(node).color);
-    expect(pendingColor).toBe('rgb(124, 45, 18)');
+    expect(pendingColor).toBe('rgb(154, 63, 18)');
 
     await page.screenshot({ path: join(SCREENSHOT_DIR, 'vitrina-light.png'), fullPage: true });
     await page.close();
@@ -61,12 +62,12 @@ describe('theme showcase (file://)', () => {
     await openNote(page, 'dark');
 
     const bodyBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    expect(bodyBg).toBe('rgb(9, 9, 11)');
+    expect(bodyBg).toBe('rgb(26, 35, 34)');
 
     const linkColor = await page
       .locator('a[data-g-to]')
       .evaluate((node) => getComputedStyle(node).color);
-    expect(linkColor).toBe('rgb(147, 197, 253)');
+    expect(linkColor).toBe('rgb(140, 197, 200)');
 
     await page.screenshot({ path: join(SCREENSHOT_DIR, 'vitrina-dark.png'), fullPage: true });
     await page.close();
@@ -96,7 +97,39 @@ describe('theme showcase (file://)', () => {
       document.documentElement.dataset.theme = 'dark';
     });
     const bodyBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    expect(bodyBg).toBe('rgb(9, 9, 11)');
+    expect(bodyBg).toBe('rgb(26, 35, 34)');
+    await page.close();
+  });
+
+  it.each([1440, 1024, 390])('keeps lines within 80 characters at %ipx wide', async (width) => {
+    const page = await browser.newPage({ viewport: { width, height: 900 } });
+    await openNote(page, 'light');
+    const layout = await page.evaluate(() => {
+      const probe = document.createElement('p');
+      probe.textContent = 'Notes stay readable when lines are short and evenly spaced. '.repeat(20);
+      document.querySelector('article')?.append(probe);
+      const text = probe.firstChild;
+      if (text === null) {
+        throw new Error('probe has no text');
+      }
+      const range = document.createRange();
+      const counts = new Map<number, number>();
+      for (let index = 0; index < probe.textContent.length; index += 1) {
+        range.setStart(text, index);
+        range.setEnd(text, index + 1);
+        const { top, width: glyph } = range.getBoundingClientRect();
+        if (glyph > 0) {
+          counts.set(Math.round(top), (counts.get(Math.round(top)) ?? 0) + 1);
+        }
+      }
+      return {
+        longest: Math.max(...counts.values()),
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    });
+    expect(layout.longest).toBeLessThanOrEqual(80);
+    expect(layout.longest).toBeGreaterThanOrEqual(width < 600 ? 30 : 55);
+    expect(layout.overflow).toBeLessThanOrEqual(0);
     await page.close();
   });
 });

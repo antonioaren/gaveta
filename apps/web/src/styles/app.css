@@ -5,8 +5,8 @@
 :root {
   --font-sans: 'Geist Sans', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'Geist Mono', ui-monospace, monospace;
-  --shell-accent-fill: #6366f1;
-  --color-on-accent: #ffffff;
+  --shell-accent-fill: var(--color-accent);
+  --color-on-accent: var(--color-surface-elevated);
   --color-success: #047857;
   --color-warning: #b45309;
   --gaveta-border: var(--color-border);
@@ -17,8 +17,6 @@
 }
 
 html[data-theme='dark'] {
-  --shell-accent-fill: #818cf8;
-  --color-on-accent: #18181b;
   --color-success: #6ee7b7;
   --color-warning: #fbbf24;
 }

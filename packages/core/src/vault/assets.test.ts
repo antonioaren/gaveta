@@ -6,7 +6,7 @@ import { withTemp } from './fixture.ts';
 import { upgradeVaultAssets, vaultAssetsNeedUpgrade } from './assets.ts';
 import { readVaultConfig, writeVaultConfig } from './config.ts';
 import { DEFAULT_THEME_CSS } from '../theme/theme.ts';
-import { LEGACY_THEME_CSS } from './shipped-asset-hashes.ts';
+import { isKnownShippedAssetHash, LEGACY_THEME_CSS } from './shipped-asset-hashes.ts';
 
 it('upgrades missing theme and records assetsVersion', async () => {
   await withTemp(async (parent) => {
@@ -68,4 +68,13 @@ it('writes the bundled theme when the file is missing', async () => {
     expect(result.upgraded).toContain('.gaveta/theme.css');
     expect(await readFile(join(root, '.gaveta', 'theme.css'), 'utf8')).toBe(DEFAULT_THEME_CSS);
   });
+});
+
+it.each([
+  ['before the warm palette', 'acc7885935bcd009ae4f5cdf7941af80061d63008732303e8c458c02ccce04d5'],
+  ['warm palette', 'fc18cdf468ef605b7ca823b5fcdc7427734a3c3ce08c18fab1aa5920bd2fcaf5'],
+  ['zinc and indigo (T3.20)', 'cc8f144980ff4461013c68ddf9a2eb225abc9271ba87632e0454e2a6a9f8b9f4'],
+  ['zinc and indigo (T3.22)', 'c5cda9ce6d283516f1fc28c81a232d9fefdb37516651c6b307e4bc28c558b219'],
+])('recognises an untouched earlier default theme: %s', (_name, hash) => {
+  expect(isKnownShippedAssetHash('.gaveta/theme.css', hash)).toBe(true);
 });

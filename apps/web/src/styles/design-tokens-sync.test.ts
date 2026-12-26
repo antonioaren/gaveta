@@ -34,4 +34,12 @@ describe('design token sync', () => {
       expect(vault.get(name), name).toBe(value);
     }
   });
+
+  it('fills primary shell controls from the shared palette in both schemes', () => {
+    const appCss = readFileSync(join(import.meta.dirname, 'app.css'), 'utf8');
+    const fills = [...appCss.matchAll(/--shell-accent-fill: ([^;]+);/g)].map((match) => match[1]);
+    const labels = [...appCss.matchAll(/--color-on-accent: ([^;]+);/g)].map((match) => match[1]);
+    expect(fills).toEqual(['var(--color-accent)']);
+    expect(labels).toEqual(['var(--color-surface-elevated)']);
+  });
 });
