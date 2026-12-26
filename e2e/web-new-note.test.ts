@@ -194,7 +194,7 @@ it('REQ-APP-17: ghost graph opens the dialog with the title prefilled', async ()
     await page.getByRole('heading', { name: 'Grafo global' }).waitFor({ state: 'visible' });
     await page.getByText(/\d+ nodos ·/).waitFor({ state: 'visible' });
     await page
-      .locator('circle.graph-view__node--ghost[aria-label="Nota fantasma"]')
+      .locator('.graph-view__node--ghost[aria-label="Nota fantasma"]')
       .click({ timeout: 60_000 });
     await page.getByRole('button', { name: 'Crear nota' }).click();
     const dialog = page.getByRole('dialog', { name: 'Nueva nota' });
