@@ -20,8 +20,8 @@ import { slugify } from './slug.ts';
 import { ULID_PATTERN, noteUlid } from './ulid.ts';
 
 const GOLDEN: Record<(typeof NFR_NOTE_COUNTS)[number], string> = {
-  1000: 'a3b0246d9d64838dcd12845794a3ec939f60fef95804ef0ee4f196bd6202e9b6',
-  5000: 'c35da4afe1c1292a959a6f4aae668cc31c3d9ce4939b3b889c1a9cbe3e7f5706',
+  1000: 'e53629f6a8ec00a5cf694d2fce1e781739cd4201f93cc7f107477c67238bd526',
+  5000: '853c4e8ef8d6073923cf65e4c54d0fe565d7d103105ed51ad68e60f4f27c298b',
 };
 
 function fingerprint(files: readonly GeneratedFile[]): string {

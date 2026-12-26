@@ -100,4 +100,11 @@ describe('reading style', () => {
     expect(token(ruleBody('a'), 'text-underline-offset')).toBe('4px');
     expect(token(ruleBody('a'), 'text-decoration-thickness')).toBe('1px');
   });
+
+  it('casts dark shadows from the desk colour so sheets never glow', () => {
+    const dark = ruleBody("html[data-theme='dark']");
+    for (const name of ['xs', 'sm', 'md', 'lg', 'slide']) {
+      expect(token(dark, `--shadow-${name}`), name).toContain('var(--color-bg)');
+    }
+  });
 });

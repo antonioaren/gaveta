@@ -37,14 +37,22 @@ export const BUNDLED_VAULT_ASSET_CONTENT: Readonly<Record<string, string>> = {
  * Known content hashes for each bundled vault asset. When a release changes bundled
  * files, append the previous release hash here so upgrades can replace untouched files.
  */
-/** Previous default theme (warm palette) for upgradeVaultAssets. */
-const PREVIOUS_DEFAULT_THEME_SHA256 =
-  'fc18cdf468ef605b7ca823b5fcdc7427734a3c3ce08c18fab1aa5920bd2fcaf5';
+/** Earlier default themes, oldest first, so upgradeVaultAssets still replaces untouched copies. */
+const PREVIOUS_DEFAULT_THEME_SHA256: readonly string[] = [
+  // Before the warm palette.
+  'acc7885935bcd009ae4f5cdf7941af80061d63008732303e8c458c02ccce04d5',
+  // Warm palette.
+  'fc18cdf468ef605b7ca823b5fcdc7427734a3c3ce08c18fab1aa5920bd2fcaf5',
+  // Zinc and indigo (T3.20).
+  'cc8f144980ff4461013c68ddf9a2eb225abc9271ba87632e0454e2a6a9f8b9f4',
+  // Zinc and indigo, polished (T3.22).
+  'c5cda9ce6d283516f1fc28c81a232d9fefdb37516651c6b307e4bc28c558b219',
+];
 
 export const SHIPPED_VAULT_ASSET_HASHES: Readonly<Record<string, readonly string[]>> = {
   [THEME_RELATIVE_PATH]: [
     sha256(DEFAULT_THEME_CSS),
-    PREVIOUS_DEFAULT_THEME_SHA256,
+    ...PREVIOUS_DEFAULT_THEME_SHA256,
     sha256(LEGACY_THEME_CSS),
   ],
   [MERMAID_MIN_RELATIVE]: [sha256(DEFAULT_MERMAID_MIN_JS)],

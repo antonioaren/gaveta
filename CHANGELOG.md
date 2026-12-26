@@ -24,11 +24,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `gaveta update` recognises every earlier default `theme.css`, so untouched vaults no longer stay on an old theme.
+- The text column of a rendered `doc` note no longer shrinks when the note has an outline.
 - Connections panel and search palette ignore stale API responses when the active note or query changes (abort + cancelled guard).
 - Doc render layout no longer duplicates a nested `nav.toc` in the main column when the TOC sits below the top level.
 
 ### Changed
 
+- Default note theme and app colours use a softer petrol palette made for long reading: 19px serif text, lines of about 68 characters, no pure black or white, and quieter callouts and links. Vaults with an untouched `theme.css` get it on upgrade; customised themes are left alone.
 - `gaveta import` and `gaveta export` human output lists each failed source or export conflict with stable error code and Spanish reason (not only counts).
 - Markdown import warns on mapped Obsidian callout kinds and `![[…]]` embeds (`W_IMPORT_UNSUPPORTED`); callout HTML uses paragraph breaks so md→html→md stays stable for supported callouts.
 - HTML export emits one `W_EXPORT_LOSSY` warning per loss with a stable `detail` (tables, footnotes, slides, callouts, tasks, remote images, embedded HTML, and import carry-over). Single-note export builds the link target map from the full vault scan; refs without `.html` resolve when the note exists.
