@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { boardSize, estimateTextWidth, graphCard, truncateToWidth } from './graph-cards.ts';
 
-const tenPerChar = (text: string): number => [...text].length * 10;
+const tenPerChar = (text: string): number => Array.from(text).length * 10;
 
 it('keeps a title that fits and shortens one that does not', () => {
   expect(truncateToWidth('Sprint', 60, tenPerChar)).toBe('Sprint');

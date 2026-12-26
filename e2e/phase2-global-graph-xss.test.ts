@@ -82,7 +82,9 @@ describe('T2.10 global graph XSS labels', () => {
       await page.goto(url, { waitUntil: 'networkidle' });
       await page.goto(new URL('/grafo', url).toString(), { waitUntil: 'networkidle' });
       await page.getByRole('heading', { name: 'Grafo global' }).waitFor({ state: 'visible' });
-      await page.getByRole('group', { name: 'Grafo global del vault' }).waitFor({ state: 'visible' });
+      await page
+        .getByRole('group', { name: 'Grafo global del vault' })
+        .waitFor({ state: 'visible' });
 
       const labelText = '<script>alert(1)</script>';
       await page

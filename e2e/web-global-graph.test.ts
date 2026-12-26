@@ -140,10 +140,12 @@ it('REQ-GRAPH-04: every card is in view without overlaps, and a focused card sta
         await zoomIn.click();
       }
       await page.locator('body').press('Tab');
+      let focusedCards = 0;
       for (let step = 0; step < 40; step += 1) {
         const focused = await page.evaluate(() => {
-          const el = document.activeElement;
-          const card = el?.querySelector('.graph-view__card');
+          const card = document.activeElement
+            ?.closest('.graph-view__node')
+            ?.querySelector('.graph-view__card');
           const board = document.querySelector('.graph-view__canvas');
           if (card === null || card === undefined || board === null) {
             return null;
@@ -153,8 +155,10 @@ it('REQ-GRAPH-04: every card is in view without overlaps, and a focused card sta
           return a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom;
         });
         expect(focused).not.toBe(false);
+        focusedCards += focused === true ? 1 : 0;
         await page.keyboard.press('Tab');
       }
+      expect(focusedCards).toBeGreaterThanOrEqual(16);
     }
     await page.close();
   } finally {

@@ -36,7 +36,7 @@ class InlineLayoutWorker {
     const positions = [...layout.entries()].map(([key, pos]) => ({ key, ...pos }));
     queueMicrotask(() => {
       if (this.live) {
-        this.onmessage?.({ data: { id: request.id, positions } } as MessageEvent);
+        this.onmessage?.(new MessageEvent('message', { data: { id: request.id, positions } }));
       }
     });
   }

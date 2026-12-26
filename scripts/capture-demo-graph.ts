@@ -34,11 +34,7 @@ async function readGraphMetrics(page: Page): Promise<GraphMetrics | null> {
       return null;
     }
     const canvas = canvasEl.getBoundingClientRect();
-    const targets = [
-      ...document.querySelectorAll('.graph-view__node'),
-      ...document.querySelectorAll('.graph-view__label'),
-      ...document.querySelectorAll('.graph-view__edge line'),
-    ];
+    const targets = [...document.querySelectorAll('.graph-view__node')];
     if (targets.length === 0) {
       return null;
     }
@@ -159,7 +155,7 @@ export async function fitGlobalGraphView(page: Page, fillRatio = 0.8): Promise<v
   }
 }
 
-/** Pan so the node/label/edge bounding box is centered in the canvas. */
+/** Pan so the bounding box of the cards is centered in the canvas. */
 export async function centerGraphInCanvas(page: Page): Promise<void> {
   for (let attempt = 0; attempt < 6; attempt += 1) {
     const metrics = await readGraphMetrics(page);
@@ -180,7 +176,7 @@ export async function centerGraphInCanvas(page: Page): Promise<void> {
   }
 }
 
-/** Zoom out and re-center until nodes, labels, and edges sit inside the canvas with padding. */
+/** Zoom out and re-center until the cards sit inside the canvas with padding. */
 export async function ensureGraphFullyVisible(page: Page, padding = 22): Promise<void> {
   for (let attempt = 0; attempt < 12; attempt += 1) {
     await centerGraphInCanvas(page);
@@ -198,114 +194,11 @@ export async function ensureGraphFullyVisible(page: Page, padding = 22): Promise
   }
 }
 
-/** Fit, spread labels, center, and keep the cluster inside the canvas for screenshots. */
+/** Fit, center, and keep the cards inside the canvas for screenshots. */
 export async function prepareGlobalGraphScreenshot(page: Page, fillRatio: number): Promise<void> {
   await fitGlobalGraphView(page, fillRatio);
-  await defrayGraphLabels(page);
-  await centerGraphInCanvas(page);
-  let overlapPairs = await countOverlappingGraphLabels(page);
-  if (overlapPairs > 0) {
-    await defrayGraphLabels(page);
-    await centerGraphInCanvas(page);
-    overlapPairs = await countOverlappingGraphLabels(page);
-  }
   await ensureGraphFullyVisible(page);
   await centerGraphInCanvas(page);
-  if (overlapPairs > 0) {
-    await defrayGraphLabels(page);
-    await ensureGraphFullyVisible(page);
-    await centerGraphInCanvas(page);
-  }
-}
-
-/** Place labels just outside their nodes for the screenshot (DOM-only, ephemeral). */
-export async function spreadGraphLabelsRadially(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const groups = [...document.querySelectorAll('.graph-view__node-group')];
-    let sumX = 0;
-    let sumY = 0;
-    let count = 0;
-    for (const group of groups) {
-      const circle = group.querySelector('circle');
-      if (circle === null) {
-        continue;
-      }
-      sumX += Number.parseFloat(circle.getAttribute('cx') ?? '0');
-      sumY += Number.parseFloat(circle.getAttribute('cy') ?? '0');
-      count += 1;
-    }
-    const centerX = count === 0 ? 600 : sumX / count;
-    const centerY = count === 0 ? 400 : sumY / count;
-
-    for (const group of groups) {
-      const circle = group.querySelector('circle');
-      const text = group.querySelector('text');
-      if (circle === null || text === null) {
-        continue;
-      }
-      const cx = Number.parseFloat(circle.getAttribute('cx') ?? '0');
-      const cy = Number.parseFloat(circle.getAttribute('cy') ?? '0');
-      const angle = Math.atan2(cy - centerY, cx - centerX);
-      const offset = 18;
-      const labelX = cx + Math.cos(angle) * offset;
-      const labelY = cy + Math.sin(angle) * offset + 4;
-      text.setAttribute('x', String(labelX));
-      text.setAttribute('y', String(labelY));
-      text.setAttribute('text-anchor', Math.cos(angle) >= 0 ? 'start' : 'end');
-    }
-  });
-}
-
-/** Light overlap fix: nudge labels vertically only when they collide. */
-export async function defrayGraphLabels(page: Page): Promise<void> {
-  await spreadGraphLabelsRadially(page);
-  await page.evaluate(() => {
-    const labels = [...document.querySelectorAll('.graph-view__label')];
-    const readRect = (el: Element): DOMRect => el.getBoundingClientRect();
-
-    const overlaps = (a: DOMRect, b: DOMRect): boolean =>
-      !(a.right < b.left || a.left > b.right || a.bottom < b.top || a.top > b.bottom);
-
-    for (let pass = 0; pass < 12; pass += 1) {
-      let moved = false;
-      for (let i = 0; i < labels.length; i += 1) {
-        for (let j = i + 1; j < labels.length; j += 1) {
-          const upper = labels[i] as SVGTextElement;
-          const lower = labels[j] as SVGTextElement;
-          const a = readRect(upper);
-          const b = readRect(lower);
-          if (!overlaps(a, b)) {
-            continue;
-          }
-          const dy = Math.min(10, a.bottom - b.top + 3);
-          const y = Number.parseFloat(lower.getAttribute('y') ?? '0');
-          lower.setAttribute('y', String(y + dy));
-          moved = true;
-        }
-      }
-      if (!moved) {
-        break;
-      }
-    }
-  });
-  await page.waitForTimeout(80);
-}
-
-export async function countOverlappingGraphLabels(page: Page): Promise<number> {
-  return page.evaluate(() => {
-    const labels = [...document.querySelectorAll('.graph-view__label')];
-    let pairs = 0;
-    for (let i = 0; i < labels.length; i += 1) {
-      for (let j = i + 1; j < labels.length; j += 1) {
-        const a = labels[i].getBoundingClientRect();
-        const b = labels[j].getBoundingClientRect();
-        if (!(a.right < b.left || a.left > b.right || a.bottom < b.top || a.top > b.bottom)) {
-          pairs += 1;
-        }
-      }
-    }
-    return pairs;
-  });
 }
 
 export async function scrollApplicationToTop(page: Page): Promise<void> {
