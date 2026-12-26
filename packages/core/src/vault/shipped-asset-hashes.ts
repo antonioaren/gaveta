@@ -47,6 +47,8 @@ const PREVIOUS_DEFAULT_THEME_SHA256: readonly string[] = [
   'cc8f144980ff4461013c68ddf9a2eb225abc9271ba87632e0454e2a6a9f8b9f4',
   // Zinc and indigo, polished (T3.22).
   'c5cda9ce6d283516f1fc28c81a232d9fefdb37516651c6b307e4bc28c558b219',
+  // Petrol and manila (T3.23).
+  '28adec3fd8dcae1d965bb59f96373af104b23f652d0e69fff542368755c35257',
 ];
 
 export const SHIPPED_VAULT_ASSET_HASHES: Readonly<Record<string, readonly string[]>> = {

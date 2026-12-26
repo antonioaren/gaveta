@@ -107,4 +107,35 @@ describe('reading style', () => {
       expect(token(dark, `--shadow-${name}`), name).toContain('var(--color-bg)');
     }
   });
+
+  it('offers four text sizes that leave presented slides alone', () => {
+    const sizes = [
+      ['small', '1.0625rem'],
+      ['large', '1.3125rem'],
+      ['largest', '1.4375rem'],
+    ] as const;
+    for (const [name, value] of sizes) {
+      const rule = ruleBody(`html[data-reading-size='${name}']:not(.gaveta-presenting)`);
+      expect(token(rule, '--font-size-base')).toBe(value);
+    }
+  });
+
+  it('offers three column widths for each typeface', () => {
+    const sans = "html[data-reading-font='sans']";
+    expect(token(ruleBody(sans), '--font-reading')).toBe('var(--font-sans)');
+    for (const [selector, value] of [
+      ["html[data-reading-width='narrow']", '26em'],
+      ["html[data-reading-width='wide']", '33em'],
+      [sans, '28.5em'],
+      [`${sans}[data-reading-width='narrow']`, '24.5em'],
+      [`${sans}[data-reading-width='wide']`, '33em'],
+    ] as const) {
+      expect(token(ruleBody(selector), '--measure'), selector).toBe(value);
+    }
+  });
+
+  it('adds no rule for the default choices, so they are the plain theme', () => {
+    expect(DEFAULT_THEME_CSS).not.toMatch(/data-reading-(?:size|width)='medium'/);
+    expect(DEFAULT_THEME_CSS).not.toContain("data-reading-font='serif'");
+  });
 });

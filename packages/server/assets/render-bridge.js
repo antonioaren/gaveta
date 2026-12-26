@@ -49,6 +49,51 @@
     });
   }
 
+  var READING_SIZES = ['small', 'medium', 'large', 'largest'];
+  var READING_WIDTHS = ['narrow', 'medium', 'wide'];
+  var READING_FONTS = ['serif', 'sans'];
+
+  /** Runs a change that reflows the note and keeps the block at the top of the window there. */
+  function keepingPlace(change) {
+    var content = document.querySelector('.gaveta-render__main, .gaveta-slides-deck');
+    var blocks =
+      content === null || window.scrollY === 0
+        ? []
+        : content.querySelectorAll('h1, h2, h3, h4, p, li, pre, tr');
+    var block = null;
+    var before = null;
+    for (var i = 0; i < blocks.length; i++) {
+      before = blocks[i].getBoundingClientRect();
+      if (before.bottom > 0) {
+        block = blocks[i];
+        break;
+      }
+    }
+    change();
+    if (block === null) {
+      return;
+    }
+    var after = block.getBoundingClientRect();
+    var part = before.top < 0 ? before.top / before.height : 0;
+    window.scrollBy(0, after.top - (part < 0 ? part * after.height : before.top));
+  }
+
+  /** Applies only when every value is on its fixed list; the attribute gets the listed string. */
+  function applyReading(data) {
+    var size = READING_SIZES.indexOf(data.size);
+    var width = READING_WIDTHS.indexOf(data.width);
+    var font = READING_FONTS.indexOf(data.font);
+    if (size === -1 || width === -1 || font === -1) {
+      return;
+    }
+    keepingPlace(function () {
+      var root = document.documentElement;
+      root.setAttribute('data-reading-size', READING_SIZES[size]);
+      root.setAttribute('data-reading-width', READING_WIDTHS[width]);
+      root.setAttribute('data-reading-font', READING_FONTS[font]);
+    });
+  }
+
   function findTaskItem(node) {
     if (node === null || typeof node.closest !== 'function') {
       return null;
@@ -74,6 +119,10 @@
       if (theme === 'light' || theme === 'dark') {
         document.documentElement.setAttribute('data-theme', theme);
       }
+      return;
+    }
+    if (data.type === 'gaveta:reading') {
+      applyReading(data);
       return;
     }
     if (data.type === 'gaveta:scroll-section') {
@@ -103,6 +152,21 @@
       }
     }
   });
+
+  // Captured before the slides script handles the key and leaves its presenting state.
+  window.addEventListener(
+    'keydown',
+    function (event) {
+      if (
+        event.key === 'Escape' &&
+        window.parent !== window &&
+        !document.documentElement.classList.contains('gaveta-presenting')
+      ) {
+        window.parent.postMessage({ type: 'gaveta:escape' }, '*');
+      }
+    },
+    true,
+  );
 
   document.addEventListener(
     'change',
@@ -144,12 +208,10 @@
       if (anchor === null) {
         return;
       }
-      var explicit = anchor.getAttribute('href');
-      if (explicit !== null) {
-        var trimmedHref = explicit.trim();
-        if (trimmedHref.length > 0 && trimmedHref !== '#') {
-          return;
-        }
+      // The href names the note's file, for reading without the app. Inside the app the shell opens
+      // it, because that file has no address of its own under /render.
+      if (/^\s*(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(anchor.getAttribute('href') || '')) {
+        return;
       }
       var ref = anchor.getAttribute('data-g-to') || anchor.getAttribute('data-g-pending');
       if (ref === null || ref.trim().length === 0) {

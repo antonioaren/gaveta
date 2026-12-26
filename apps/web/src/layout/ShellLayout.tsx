@@ -20,6 +20,9 @@ import { IconButton } from '../ui/IconButton.tsx';
 import { ShellCabinet } from './ShellCabinet.tsx';
 import { CABINET_ID, CABINET_OPENER_ID, useCabinetPanel } from './use-cabinet-panel.ts';
 import { useShellView } from './use-shell-view.ts';
+import { ReadingBar } from '../reading/ReadingBar.tsx';
+import { ReadingProvider } from '../reading/ReadingProvider.tsx';
+import { useReading } from '../reading/useReading.ts';
 import { useMigrationActions } from '../migration/MigrationActionsContext.tsx';
 
 export function ShellLayout() {
@@ -27,13 +30,15 @@ export function ShellLayout() {
   return (
     <TabProvider>
       <MigrationHost onVaultChanged={vault.reload}>
-        <ShellLayoutBody
-          notes={vault.notes}
-          loading={vault.loading}
-          error={vault.error}
-          liveError={vault.liveError}
-          reload={vault.reload}
-        />
+        <ReadingProvider>
+          <ShellLayoutBody
+            notes={vault.notes}
+            loading={vault.loading}
+            error={vault.error}
+            liveError={vault.liveError}
+            reload={vault.reload}
+          />
+        </ReadingProvider>
       </MigrationHost>
     </TabProvider>
   );
@@ -56,6 +61,7 @@ function ShellLayoutBody({
   const { t } = useI18n();
   const view = useShellView();
   const panel = useCabinetPanel();
+  const reading = useReading();
 
   return (
     <NewNoteDialogProvider>
@@ -65,7 +71,8 @@ function ShellLayoutBody({
         {(openNoteOp) => (
           <SearchPaletteProvider>
             <SearchPaletteHost />
-            <div className="shell">
+            <div className={reading.active ? 'shell shell--reading' : 'shell'}>
+              <ReadingBar notes={notes} />
               <ShellCabinet panel={panel}>
                 <NoteExplorer
                   notes={notes}

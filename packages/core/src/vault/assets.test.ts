@@ -75,6 +75,7 @@ it.each([
   ['warm palette', 'fc18cdf468ef605b7ca823b5fcdc7427734a3c3ce08c18fab1aa5920bd2fcaf5'],
   ['zinc and indigo (T3.20)', 'cc8f144980ff4461013c68ddf9a2eb225abc9271ba87632e0454e2a6a9f8b9f4'],
   ['zinc and indigo (T3.22)', 'c5cda9ce6d283516f1fc28c81a232d9fefdb37516651c6b307e4bc28c558b219'],
+  ['petrol and manila (T3.23)', '28adec3fd8dcae1d965bb59f96373af104b23f652d0e69fff542368755c35257'],
 ])('recognises an untouched earlier default theme: %s', (_name, hash) => {
   expect(isKnownShippedAssetHash('.gaveta/theme.css', hash)).toBe(true);
 });
