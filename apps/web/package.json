@@ -24,8 +24,9 @@
     "@codemirror/state": "6.7.6",
     "@codemirror/view": "6.44.2",
     "@emmetio/codemirror6-plugin": "0.4.2",
+    "@fontsource/barlow": "6.0.0",
+    "@fontsource/barlow-condensed": "6.0.0",
     "@fontsource/geist-mono": "^5.3.1",
-    "@fontsource/geist-sans": "^5.3.1",
     "@gaveta/editor": "workspace:*",
     "@gaveta/i18n": "workspace:*",
     "@lezer/highlight": "1.2.5",
@@ -33,7 +34,6 @@
     "@tiptap/core": "3.35.2",
     "@tiptap/pm": "3.35.2",
     "@tiptap/react": "3.35.2",
-    "lucide-react": "1.89.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-router-dom": "7.18.7"

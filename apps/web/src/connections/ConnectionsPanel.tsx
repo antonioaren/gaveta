@@ -1,4 +1,4 @@
-import { ArrowUpRight } from 'lucide-react';
+import { Icon } from '../ui/Icon.tsx';
 import { useState } from 'react';
 import { linkAllMentions } from '../api/mentions-link.ts';
 import { useActiveViewerRef } from '../hooks/useActiveViewerRef.ts';
@@ -81,11 +81,10 @@ export function ConnectionsPanel() {
                           }}
                         >
                           <span className="connections__link-layout">
-                            <ArrowUpRight
+                            <Icon
+                              name="arrow_outward"
                               className="connections__link-icon"
-                              aria-hidden
                               size={14}
-                              strokeWidth={2}
                             />
                             <span className="connections__link-title">{link.target.title}</span>
                           </span>
@@ -133,11 +132,10 @@ export function ConnectionsPanel() {
                           }}
                         >
                           <span className="connections__link-layout">
-                            <ArrowUpRight
+                            <Icon
+                              name="arrow_outward"
                               className="connections__link-icon"
-                              aria-hidden
                               size={14}
-                              strokeWidth={2}
                             />
                             <span className="connections__link-title">{link.sourceTitle}</span>
                           </span>
@@ -213,11 +211,10 @@ export function ConnectionsPanel() {
                           }}
                         >
                           <span className="connections__link-layout">
-                            <ArrowUpRight
+                            <Icon
+                              name="arrow_outward"
                               className="connections__link-icon"
-                              aria-hidden
                               size={14}
-                              strokeWidth={2}
                             />
                             <span className="connections__link-title">{mention.sourceTitle}</span>
                           </span>

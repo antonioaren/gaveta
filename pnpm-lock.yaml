@@ -124,10 +124,13 @@ importers:
       '@emmetio/codemirror6-plugin':
         specifier: 0.4.2
         version: 0.4.2(@codemirror/autocomplete@6.20.4)(@codemirror/commands@6.11.2)(@codemirror/lang-css@6.3.1)(@codemirror/lang-html@6.4.12)(@codemirror/lang-javascript@6.2.5)(@codemirror/language@6.13.1)(@codemirror/state@6.7.6)(@codemirror/view@6.44.2)
+      '@fontsource/barlow':
+        specifier: 6.0.0
+        version: 6.0.0
+      '@fontsource/barlow-condensed':
+        specifier: 6.0.0
+        version: 6.0.0
       '@fontsource/geist-mono':
-        specifier: ^5.3.1
-        version: 5.3.1
-      '@fontsource/geist-sans':
         specifier: ^5.3.1
         version: 5.3.1
       '@gaveta/editor':
@@ -151,9 +154,6 @@ importers:
       '@tiptap/react':
         specifier: 3.35.2
         version: 3.35.2(@floating-ui/dom@1.8.0)(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      lucide-react:
-        specifier: 1.89.0
-        version: 1.89.0(@types/react@19.3.3)(react@19.3.1)
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -667,11 +667,14 @@ packages:
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
+  '@fontsource/barlow-condensed@6.0.0':
+    resolution: {integrity: sha512-NucIFqcGv/PlTiar2nwvhGGPMdoNPsucsU51uOLLDkGQlDgm1phvKq7x0HXb36MOOIxbSL6mh1HVppSk4vCvaA==}
+
+  '@fontsource/barlow@6.0.0':
+    resolution: {integrity: sha512-0zU7Q9otRAMJXmXuCzHE76c5kQwQGXW/NGvJYt85t4t7hWj9W3DP19/o+bILyAhe3NJWmh+fxY54YNBWGDPUnA==}
+
   '@fontsource/geist-mono@5.3.1':
     resolution: {integrity: sha512-Zln23k+Zpo++dJfjTYZ0rJ9fBmWoNBP2b2F60kkeViwTzx1J0EmpEvSMpP4IBrpxJvNTnp3AVCCjgZA4hffS5g==}
-
-  '@fontsource/geist-sans@5.3.1':
-    resolution: {integrity: sha512-uSKsOZOxmOnGwLeliFyzojmLwTrVoi45AzY2bOPUOwQP7dBl14y8ck0TpwX9filu59SjdLUOZMItNxBL1xzRRA==}
 
   '@hono/node-server@2.1.5':
     resolution: {integrity: sha512-MgP/I06GdvsilDspMk/qmRzpk8LOUStP6jFAbSRi40W09DhoyUn+Mj7eyKICPqeYKybOjVFLVIAQzvu1bfIa7Q==}
@@ -2041,15 +2044,6 @@ packages:
   lru-cache@5.1.1:
     resolution: {integrity: sha512-KpNARQA3Iwv+jTA0utUVVbrh+Jlrr1Fv0e56GGzAFOXN7dk/FviaDW8LHmK52DlcH4WP2n6gI8vN1aesBFgo9w==}
 
-  lucide-react@1.89.0:
-    resolution: {integrity: sha512-yBHSg1Axuap6ebaiCNd88ZRE8hEIGyRYiX/4WdXf4bTT5kx/OkDyoILBpB1HaNuA5YvrZXH3A42aeK85mAxV9A==}
-    peerDependencies:
-      '@types/react': '*'
-      react: ^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
-    peerDependenciesMeta:
-      '@types/react':
-        optional: true
-
   lz-string@1.5.0:
     resolution: {integrity: sha512-h5bgJWpxJNswbU7qCrV0tIKQCaS3blPDrqKWx+QxzuzL1zGUzij9XCWLrSLsJPu5t+eWA/ycetzYAO5IOMcWAQ==}
     hasBin: true
@@ -3368,9 +3362,11 @@ snapshots:
   '@floating-ui/utils@0.2.12':
     optional: true
 
-  '@fontsource/geist-mono@5.3.1': {}
+  '@fontsource/barlow-condensed@6.0.0': {}
 
-  '@fontsource/geist-sans@5.3.1': {}
+  '@fontsource/barlow@6.0.0': {}
+
+  '@fontsource/geist-mono@5.3.1': {}
 
   '@hono/node-server@2.1.5(hono@4.13.14)':
     dependencies:
@@ -4761,12 +4757,6 @@ snapshots:
   lru-cache@5.1.1:
     dependencies:
       yallist: 3.1.1
-
-  lucide-react@1.89.0(@types/react@19.3.3)(react@19.3.1):
-    dependencies:
-      react: 19.3.1
-    optionalDependencies:
-      '@types/react': 19.3.3
 
   lz-string@1.5.0: {}
 

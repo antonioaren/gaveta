@@ -1,3 +1,5 @@
+import { Icon } from '../ui/Icon.tsx';
+import type { IconName } from '../ui/material-symbols.ts';
 import {
   useCallback,
   useEffect,
@@ -7,7 +9,6 @@ import {
   useState,
   type KeyboardEvent,
 } from 'react';
-import { ArrowLeft, ArrowRight, FileText, Search } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import type { NoteListItem, SearchHitView } from '../api/types.ts';
 import { useVaultNotes } from '../hooks/useVaultNotes.ts';
@@ -173,14 +174,14 @@ export function SearchPalette({ open, onClose, notes }: SearchPaletteProps) {
   const activeOptionId =
     items.length > 0 ? `${listboxId}-option-${String(selectedIndex)}` : undefined;
 
-  const commandIcon = (commandId: string) => {
+  const commandIcon = (commandId: string): IconName => {
     if (commandId === 'nav-back') {
-      return ArrowLeft;
+      return 'arrow_back';
     }
     if (commandId === 'nav-forward') {
-      return ArrowRight;
+      return 'arrow_forward';
     }
-    return Search;
+    return 'search';
   };
 
   return (
@@ -273,10 +274,11 @@ export function SearchPalette({ open, onClose, notes }: SearchPaletteProps) {
                   }}
                 >
                   <div className="palette__option-layout">
-                    {(() => {
-                      const Icon = commandIcon(item.command.id);
-                      return <Icon className="palette__option-icon" size={18} aria-hidden />;
-                    })()}
+                    <Icon
+                      name={commandIcon(item.command.id)}
+                      className="palette__option-icon"
+                      size={18}
+                    />
                     <div>
                       <span className="palette__option-title">{item.command.label}</span>
                       <span className="palette__option-meta">{t('web.palette.command.meta')}</span>
@@ -305,7 +307,7 @@ export function SearchPalette({ open, onClose, notes }: SearchPaletteProps) {
                 }}
               >
                 <div className="palette__option-layout">
-                  <FileText className="palette__option-icon" size={18} aria-hidden />
+                  <Icon name="description" className="palette__option-icon" size={18} />
                   <div>
                     <div className="palette__option-row">
                       <span className="palette__option-title">{hit.title}</span>

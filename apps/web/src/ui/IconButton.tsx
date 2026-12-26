@@ -1,15 +1,16 @@
-import type { LucideIcon } from 'lucide-react';
 import type { ButtonHTMLAttributes } from 'react';
+import { Icon } from './Icon.tsx';
+import type { IconName } from './material-symbols.ts';
 
 interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  readonly icon: LucideIcon;
+  readonly icon: IconName;
   readonly label: string;
   readonly size?: 'sm' | 'md';
   readonly active?: boolean;
 }
 
 export function IconButton({
-  icon: Icon,
+  icon,
   label,
   size = 'md',
   active = false,
@@ -25,7 +26,7 @@ export function IconButton({
       title={label}
       {...rest}
     >
-      <Icon aria-hidden size={size === 'sm' ? 16 : 18} strokeWidth={2} />
+      <Icon name={icon} size={size === 'sm' ? 18 : 20} />
     </button>
   );
 }

@@ -1,4 +1,4 @@
-import { Link2 } from 'lucide-react';
+import { Icon } from '../ui/Icon.tsx';
 import { useCallback, useState } from 'react';
 import { formatGavetaLinkForClipboard } from '../links/gaveta-note-link.ts';
 import { useI18n } from '../i18n/useI18n.ts';
@@ -37,7 +37,7 @@ export function CopyGavetaLinkButton({
           void onCopy();
         }}
       >
-        <Link2 aria-hidden size={16} strokeWidth={2} />
+        <Icon name="link" size={16} />
         {t('web.note.copyGavetaLink')}
       </Button>
       {status !== null ? (

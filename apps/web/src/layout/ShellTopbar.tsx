@@ -1,17 +1,4 @@
-import {
-  ArrowLeft,
-  ArrowRight,
-  ChevronDown,
-  Download,
-  FileText,
-  Globe,
-  Moon,
-  MoreHorizontal,
-  Network,
-  Search,
-  Sun,
-  Upload,
-} from 'lucide-react';
+import { Icon } from '../ui/Icon.tsx';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { Locale } from '@gaveta/i18n';
 import { useMigrationActions } from '../migration/MigrationActionsContext.tsx';
@@ -20,6 +7,7 @@ import { useSearchPalette } from '../search/useSearchPalette.ts';
 import { useTheme } from '../theme/useTheme.ts';
 import type { ThemePreference } from '../theme/theme-preference.ts';
 import { IconButton } from '../ui/IconButton.tsx';
+import { GavetaMark } from '../ui/GavetaMark.tsx';
 import { DropdownMenu, DropdownMenuItem } from '../ui/DropdownMenu.tsx';
 
 const THEME_OPTIONS: readonly ThemePreference[] = ['system', 'light', 'dark'];
@@ -42,7 +30,7 @@ export function ShellTopbar() {
     <header className="shell-header">
       <div className="shell-header__start">
         <div className="shell-header__brand">
-          <FileText aria-hidden className="shell-header__brand-icon" size={20} strokeWidth={2} />
+          <GavetaMark width={26} />
           <span className="shell-header__brand-name">{t('web.shell.brand')}</span>
         </div>
         <nav className="shell-segmented" aria-label={t('web.topbar.mainNav.aria')}>
@@ -66,7 +54,7 @@ export function ShellTopbar() {
               }
             }}
           >
-            <Network aria-hidden size={14} strokeWidth={2} />
+            <Icon name="hub" size={14} />
             {t('web.topbar.graph')}
           </button>
           <button
@@ -91,7 +79,7 @@ export function ShellTopbar() {
             setPaletteOpen(true);
           }}
         >
-          <Search aria-hidden size={16} strokeWidth={2} />
+          <Icon name="search" size={16} />
           <span className="shell-search-trigger__label">{t('web.searchTrigger.label')}</span>
           <kbd className="shell-search-trigger__kbd">{t('web.searchTrigger.shortcut')}</kbd>
         </button>
@@ -99,14 +87,14 @@ export function ShellTopbar() {
 
       <div className="shell-header__end">
         <IconButton
-          icon={ArrowLeft}
+          icon="arrow_back"
           label={t('web.topbar.back')}
           onClick={() => {
             void navigate(-1);
           }}
         />
         <IconButton
-          icon={ArrowRight}
+          icon="arrow_forward"
           label={t('web.topbar.forward')}
           onClick={() => {
             void navigate(1);
@@ -116,7 +104,7 @@ export function ShellTopbar() {
           testId="shell-settings-menu"
           trigger={({ open, toggle, menuId }) => (
             <IconButton
-              icon={MoreHorizontal}
+              icon="more_horiz"
               label={t('web.topbar.more.aria')}
               aria-expanded={open}
               aria-controls={menuId}
@@ -131,7 +119,7 @@ export function ShellTopbar() {
               migration.openImportPicker();
             }}
           >
-            <Upload aria-hidden size={16} strokeWidth={2} />
+            <Icon name="upload" size={16} />
             {t('web.common.import')}
           </DropdownMenuItem>
           <DropdownMenuItem
@@ -140,14 +128,14 @@ export function ShellTopbar() {
               migration.openExport({ kind: 'vault' });
             }}
           >
-            <Download aria-hidden size={16} strokeWidth={2} />
+            <Icon name="download" size={16} />
             {t('web.common.exportMarkdown')}
           </DropdownMenuItem>
           <div className="ui-menu__subhead" role="presentation">
             {t('web.language.select.aria')}
           </div>
           <label className="ui-menu__select-row">
-            <Globe aria-hidden size={16} strokeWidth={2} />
+            <Icon name="language" size={16} />
             <select
               className="ui-menu__select"
               data-testid="language-select"
@@ -160,7 +148,7 @@ export function ShellTopbar() {
               <option value="en">{t('web.language.en')}</option>
               <option value="es">{t('web.language.es')}</option>
             </select>
-            <ChevronDown aria-hidden size={14} className="ui-menu__select-chevron" />
+            <Icon name="keyboard_arrow_down" size={14} className="ui-menu__select-chevron" />
           </label>
           <div className="ui-menu__subhead" role="presentation">
             {t('web.theme.select.aria')}
@@ -173,11 +161,11 @@ export function ShellTopbar() {
               }}
             >
               {option === 'light' ? (
-                <Sun aria-hidden size={16} strokeWidth={2} />
+                <Icon name="light_mode" size={16} />
               ) : option === 'dark' ? (
-                <Moon aria-hidden size={16} strokeWidth={2} />
+                <Icon name="dark_mode" size={16} />
               ) : (
-                <Globe aria-hidden size={16} strokeWidth={2} />
+                <Icon name="contrast" size={16} />
               )}
               {t(`web.theme.${option}`)}
               {preference === option ? (

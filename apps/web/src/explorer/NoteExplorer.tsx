@@ -1,4 +1,4 @@
-import { FolderPlus, FilePlus, ChevronRight, Folder } from 'lucide-react';
+import { Icon } from '../ui/Icon.tsx';
 import { useMemo, useState, type MouseEvent } from 'react';
 import { IconButton } from '../ui/IconButton.tsx';
 import { FolderOpsDialog } from '../folder-ops/FolderOpsDialog.tsx';
@@ -84,7 +84,7 @@ export function NoteExplorer({
           <h2 className="explorer__title">{t('web.explorer.title')}</h2>
           <div className="explorer__header-actions">
             <IconButton
-              icon={FolderPlus}
+              icon="create_new_folder"
               size="sm"
               label={t('web.explorer.newFolder')}
               data-testid="explorer-new-folder"
@@ -93,7 +93,7 @@ export function NoteExplorer({
               }}
             />
             <IconButton
-              icon={FilePlus}
+              icon="add"
               size="sm"
               label={t('web.explorer.newNote')}
               data-testid="explorer-new-note"
@@ -307,13 +307,8 @@ function FolderBranch({
               onFolderContextMenu(event, child.path);
             }}
           >
-            <ChevronRight
-              className="explorer__folder-chevron"
-              aria-hidden
-              size={14}
-              strokeWidth={2}
-            />
-            <Folder className="explorer__folder-icon" aria-hidden size={14} strokeWidth={2} />
+            <Icon name="chevron_right" className="explorer__folder-chevron" size={14} />
+            <Icon name="folder" className="explorer__folder-icon" size={14} />
             <span className="explorer__folder-name">{child.name}</span>
           </summary>
           <FolderBranch
