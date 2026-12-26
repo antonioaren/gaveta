@@ -129,7 +129,7 @@ async function captureScreenshots(lang: CaptureLang, graphOnly: boolean): Promis
   const origin = new URL(url).origin;
 
   await page.goto(url, { waitUntil: 'networkidle' });
-  await page.getByTestId('language-select').waitFor();
+  await page.getByTestId('shell-settings-trigger').waitFor();
   await page.getByTestId('explorer-note-developer-handbook.html').waitFor({ timeout: 30_000 });
 
   await page.goto(`${origin}/grafo`, { waitUntil: 'networkidle' });

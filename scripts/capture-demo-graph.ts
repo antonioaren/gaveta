@@ -312,9 +312,8 @@ export async function scrollApplicationToTop(page: Page): Promise<void> {
   await page.evaluate(() => {
     window.scrollTo(0, 0);
     const selectors = [
-      '.explorer',
-      '.connections',
-      '.health',
+      '.explorer__tree',
+      '.shell__rail',
       '.shell__main',
       '.note-pane',
       '.visual-editor__content',

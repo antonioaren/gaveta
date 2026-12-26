@@ -1,6 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
+import { createPortal } from 'react-dom';
 import type { FolderOpKind } from '../folder-ops/folder-op-kind.ts';
 import { useI18n } from '../i18n/useI18n.ts';
+import { useContextMenu } from './use-context-menu.ts';
 import { useFixedPositionStyle } from './use-fixed-position.ts';
 
 interface ExplorerFolderContextMenuProps {
@@ -25,29 +27,13 @@ export function ExplorerFolderContextMenu({
   const { t } = useI18n();
   const menuRef = useRef<HTMLDivElement>(null);
   useFixedPositionStyle(menuRef, open, x, y);
-
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-    const onPointerDown = (event: PointerEvent) => {
-      const menu = menuRef.current;
-      if (menu !== null && event.target instanceof Node && menu.contains(event.target)) {
-        return;
-      }
-      onClose();
-    };
-    window.addEventListener('pointerdown', onPointerDown);
-    return () => {
-      window.removeEventListener('pointerdown', onPointerDown);
-    };
-  }, [onClose, open]);
+  useContextMenu(menuRef, open, onClose);
 
   if (!open) {
     return null;
   }
 
-  return (
+  return createPortal(
     <div
       ref={menuRef}
       className="explorer-context-menu"
@@ -107,6 +93,7 @@ export function ExplorerFolderContextMenu({
       >
         {t('web.common.delete')}
       </button>
-    </div>
+    </div>,
+    document.body,
   );
 }

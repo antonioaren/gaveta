@@ -90,18 +90,18 @@ export function NoteToolbarPrimary({
   const { t } = useI18n();
   return (
     <div className="note-toolbar__primary">
+      <Button variant="outline" data-testid="enter-code-mode" onClick={onCodeMode}>
+        <Icon name="code" size={20} />
+        {t('web.note.mode.code')}
+      </Button>
       <Button
-        variant="primary"
+        variant="outline"
         data-testid="note-edit-button"
         disabled={loadingEdit}
         onClick={onEdit}
       >
-        <Icon name="edit" size={16} />
+        <Icon name="edit" size={20} />
         {loadingEdit ? t('web.common.opening') : t('web.note.edit')}
-      </Button>
-      <Button variant="ghost" data-testid="enter-code-mode" onClick={onCodeMode}>
-        <Icon name="code" size={16} />
-        {t('web.note.mode.code')}
       </Button>
     </div>
   );

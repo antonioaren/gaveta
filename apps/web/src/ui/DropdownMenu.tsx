@@ -35,22 +35,22 @@ export function DropdownMenu({ trigger, children, align = 'end', testId }: Dropd
     };
   }, [open]);
 
-  const onMenuKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === 'Escape') {
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (open && event.key === 'Escape') {
       event.preventDefault();
       setOpen(false);
+      rootRef.current?.querySelector('button')?.focus();
     }
   };
 
   return (
-    <div className="ui-menu" ref={rootRef} data-testid={testId}>
+    <div className="ui-menu" ref={rootRef} data-testid={testId} onKeyDown={onKeyDown}>
       {trigger({ open, toggle, menuId })}
       {open ? (
         <div
           id={menuId}
           className={`ui-menu__panel ui-menu__panel--${align}`}
           role="menu"
-          onKeyDown={onMenuKeyDown}
           onClick={() => {
             setOpen(false);
           }}

@@ -52,6 +52,11 @@ export function buildFolderTree(notes: readonly NoteListItem[]): FolderNode {
   return root;
 }
 
+/** Notes in a folder and every folder below it. */
+export function countNotes(node: FolderNode): number {
+  return node.children.reduce((total, child) => total + countNotes(child), node.notes.length);
+}
+
 export function collectTags(notes: readonly NoteListItem[]): string[] {
   const tags = new Set<string>();
   for (const note of notes) {

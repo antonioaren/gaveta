@@ -1,11 +1,31 @@
 import { useMemo } from 'react';
 import type { GraphEdgeView, GraphNodeView } from '../api/types.ts';
 import { graphNodeKey, viewerRefForGraphNode } from './graph-ref.ts';
-import { layoutLocalGraph } from './layout-local-graph.ts';
+import { layoutLocalGraph, layoutRing } from './layout-local-graph.ts';
 import { useI18n } from '../i18n/useI18n.ts';
 
-const WIDTH = 240;
-const HEIGHT = 180;
+const WIDTH = 276;
+const HEIGHT = 200;
+const LABEL_LIMIT = 9;
+const LABEL_CHARS = 16;
+/** Half a label, so names near the side are not cut. */
+const LABEL_HALF = 46;
+const LABEL_HEIGHT = 24;
+
+function isCenterNode(node: GraphNodeView, centerRef: string | null): boolean {
+  return centerRef !== null && (node.id === centerRef || node.path === centerRef);
+}
+
+function labelY(nodeY: number): number {
+  const fitsAbove = nodeY >= LABEL_HEIGHT;
+  const fitsBelow = nodeY <= HEIGHT - LABEL_HEIGHT;
+  const above = fitsAbove && (nodeY < HEIGHT / 2 || !fitsBelow);
+  return above ? nodeY - 11 : nodeY + 20;
+}
+
+function shortLabel(label: string): string {
+  return label.length > LABEL_CHARS ? `${label.slice(0, LABEL_CHARS - 1).trimEnd()}…` : label;
+}
 
 function nodeTypeClass(type: GraphNodeView['type'], ghost: boolean): string {
   if (ghost) {
@@ -37,10 +57,19 @@ interface LocalGraphProps {
 export function LocalGraph({ nodes, edges, centerRef, onNavigate }: LocalGraphProps) {
   const { t } = useI18n();
   const layout = useMemo(() => {
+    if (nodes.length <= LABEL_LIMIT) {
+      const center = nodes.find((node) => isCenterNode(node, centerRef));
+      return layoutRing(
+        nodes.map(graphNodeKey),
+        center === undefined ? null : graphNodeKey(center),
+        WIDTH,
+        HEIGHT,
+      );
+    }
     const layoutNodes = nodes.map((node) => ({ key: graphNodeKey(node) }));
     const layoutEdges = edges.map((edge) => ({ from: edge.from, to: edge.to }));
     return layoutLocalGraph(layoutNodes, layoutEdges, WIDTH, HEIGHT);
-  }, [nodes, edges]);
+  }, [nodes, edges, centerRef]);
 
   if (nodes.length === 0) {
     return <p className="connections__empty">{t('web.connections.graph.emptyNodes')}</p>;
@@ -77,15 +106,17 @@ export function LocalGraph({ nodes, edges, centerRef, onNavigate }: LocalGraphPr
           return null;
         }
         const ref = viewerRefForGraphNode(node);
-        const isCenter = centerRef !== null && (node.id === centerRef || node.path === centerRef);
+        const isCenter = isCenterNode(node, centerRef);
         const label = node.title.length > 0 ? node.title : key;
         return (
           <g key={key} className="connections-graph__node-group">
-            <circle
+            <rect
               className={`connections-graph__node ${nodeTypeClass(node.type, node.ghost)}${isCenter ? ' connections-graph__node--center' : ''}`}
-              cx={pos.x}
-              cy={pos.y}
-              r={isCenter ? 9 : 7}
+              x={pos.x - (isCenter ? 14 : 9)}
+              y={pos.y - (isCenter ? 9 : 6)}
+              width={isCenter ? 28 : 18}
+              height={isCenter ? 18 : 12}
+              rx={2}
               tabIndex={ref === null ? -1 : 0}
               role="button"
               aria-label={label}
@@ -108,6 +139,16 @@ export function LocalGraph({ nodes, edges, centerRef, onNavigate }: LocalGraphPr
                 onNavigate(ref, node.title, node.path ?? ref, noteId);
               }}
             />
+            {nodes.length <= LABEL_LIMIT && !isCenter ? (
+              <text
+                className="connections-graph__label"
+                x={Math.min(WIDTH - LABEL_HALF, Math.max(LABEL_HALF, pos.x))}
+                y={labelY(pos.y)}
+                aria-hidden="true"
+              >
+                {shortLabel(label)}
+              </text>
+            ) : null}
             <title>{label}</title>
           </g>
         );

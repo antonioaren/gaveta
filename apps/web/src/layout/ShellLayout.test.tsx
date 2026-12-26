@@ -53,6 +53,11 @@ function stubApi(): void {
             ok: true,
             schemaVersion: 1,
             data: {
+              links: [],
+              backlinks: [],
+              mentions: [],
+              nodes: [],
+              edges: [],
               notes: [
                 {
                   id: '01NOTE',

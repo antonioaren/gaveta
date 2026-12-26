@@ -29,15 +29,14 @@ export function CopyGavetaLinkButton({
   return (
     <div className="note-toolbar__copy-link">
       <Button
-        variant="ghost"
-        size="sm"
+        variant="outline"
         data-testid="copy-gaveta-link"
         aria-label={t('web.note.copyGavetaLink.aria')}
         onClick={() => {
           void onCopy();
         }}
       >
-        <Icon name="link" size={16} />
+        <Icon name="link" size={20} />
         {t('web.note.copyGavetaLink')}
       </Button>
       {status !== null ? (

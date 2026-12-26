@@ -1,5 +1,6 @@
-import { Icon } from '../ui/Icon.tsx';
-import { useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
+import type { NoteListItem } from '../api/types.ts';
+import { Icon, NoteTypeIcon } from '../ui/Icon.tsx';
 import { linkAllMentions } from '../api/mentions-link.ts';
 import { useActiveViewerRef } from '../hooks/useActiveViewerRef.ts';
 import { useConnectionsData } from '../hooks/useConnectionsData.ts';
@@ -18,6 +19,20 @@ export function ConnectionsPanel() {
   const [linking, setLinking] = useState(false);
   const [linkError, setLinkError] = useState<string | null>(null);
 
+  const types = useMemo(() => {
+    const byRef = new Map<string, NoteListItem['type']>();
+    for (const node of graph?.nodes ?? []) {
+      for (const key of [node.id, node.path]) {
+        if (key !== null) {
+          byRef.set(key, node.type);
+        }
+      }
+    }
+    return byRef;
+  }, [graph]);
+  const typeOf = (id: string | null, path: string | null): NoteListItem['type'] =>
+    types.get(id ?? '') ?? types.get(path ?? '') ?? null;
+
   const navigateTo = (
     targetRef: string,
     title: string,
@@ -30,10 +45,7 @@ export function ConnectionsPanel() {
 
   return (
     <aside className="connections" aria-label={t('web.connections.aria')}>
-      <header className="connections__header">
-        <h2 className="connections__title">{t('web.connections.title')}</h2>
-        <p className="connections__hint">{t('web.connections.hint')}</p>
-      </header>
+      <h2 className="visually-hidden">{t('web.connections.title')}</h2>
       <div className="connections__body">
         {ref === null ? (
           <p className="connections__empty">{t('web.connections.empty.openNote')}</p>
@@ -47,10 +59,72 @@ export function ConnectionsPanel() {
           </p>
         ) : (
           <>
-            <details className="connections__section" open>
-              <summary className="connections__section-summary" id="connections-outgoing">
-                {t('web.connections.outgoing.title')}
-              </summary>
+            <RailSection id="connections-graph" title={t('web.connections.graph.title')}>
+              {graph === null ? (
+                <p className="connections__empty">{t('web.connections.graph.empty')}</p>
+              ) : (
+                <LocalGraph
+                  nodes={graph.nodes}
+                  edges={graph.edges}
+                  centerRef={ref}
+                  onNavigate={navigateTo}
+                />
+              )}
+            </RailSection>
+
+            <RailSection
+              id="connections-backlinks"
+              title={t('web.connections.backlinks.title')}
+              count={backlinks?.backlinks.length ?? 0}
+            >
+              {backlinks === null || backlinks.backlinks.length === 0 ? (
+                <p className="connections__empty">{t('web.connections.backlinks.empty')}</p>
+              ) : (
+                <ul
+                  className="connections__list connections__list--backlinks"
+                  aria-label={t('web.connections.backlinks.ariaList')}
+                >
+                  {backlinks.backlinks.map((link, index) => {
+                    const sourceRef = viewerRefForBacklink(link);
+                    const key = `${link.sourcePath}-${String(index)}`;
+                    const context = plainTextFromContext(link.context);
+                    return (
+                      <li key={key} className="connections__backlink">
+                        <button
+                          type="button"
+                          className="connections__link"
+                          disabled={sourceRef === null}
+                          onClick={() => {
+                            if (sourceRef === null) {
+                              return;
+                            }
+                            const noteId =
+                              link.sourceId !== null && isNoteUlid(link.sourceId)
+                                ? link.sourceId
+                                : null;
+                            navigateTo(sourceRef, link.sourceTitle, link.sourcePath, noteId);
+                          }}
+                        >
+                          <span className="connections__link-layout">
+                            <LinkIcon type={typeOf(link.sourceId, link.sourcePath)} />
+                            <span className="connections__link-title">{link.sourceTitle}</span>
+                          </span>
+                        </button>
+                        {context.length > 0 ? (
+                          <p className="connections__context">{context}</p>
+                        ) : null}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </RailSection>
+
+            <RailSection
+              id="connections-outgoing"
+              title={t('web.connections.outgoing.title')}
+              count={links?.links.length ?? 0}
+            >
               {links === null || links.links.length === 0 ? (
                 <p className="connections__empty">{t('web.connections.outgoing.empty')}</p>
               ) : (
@@ -81,11 +155,7 @@ export function ConnectionsPanel() {
                           }}
                         >
                           <span className="connections__link-layout">
-                            <Icon
-                              name="arrow_outward"
-                              className="connections__link-icon"
-                              size={14}
-                            />
+                            <LinkIcon type={typeOf(link.target.id, link.target.path)} />
                             <span className="connections__link-title">{link.target.title}</span>
                           </span>
                           {link.rel !== null && link.rel.length > 0 ? (
@@ -97,63 +167,13 @@ export function ConnectionsPanel() {
                   })}
                 </ul>
               )}
-            </details>
+            </RailSection>
 
-            <details className="connections__section" open>
-              <summary className="connections__section-summary" id="connections-backlinks">
-                {t('web.connections.backlinks.title')}
-              </summary>
-              {backlinks === null || backlinks.backlinks.length === 0 ? (
-                <p className="connections__empty">{t('web.connections.backlinks.empty')}</p>
-              ) : (
-                <ul
-                  className="connections__list connections__list--backlinks"
-                  aria-label={t('web.connections.backlinks.ariaList')}
-                >
-                  {backlinks.backlinks.map((link, index) => {
-                    const sourceRef = viewerRefForBacklink(link);
-                    const key = `${link.sourcePath}-${String(index)}`;
-                    const context = plainTextFromContext(link.context);
-                    return (
-                      <li key={key} className="connections__backlink">
-                        <button
-                          type="button"
-                          className="connections__link"
-                          disabled={sourceRef === null}
-                          onClick={() => {
-                            if (sourceRef === null) {
-                              return;
-                            }
-                            const noteId =
-                              link.sourceId !== null && isNoteUlid(link.sourceId)
-                                ? link.sourceId
-                                : null;
-                            navigateTo(sourceRef, link.sourceTitle, link.sourcePath, noteId);
-                          }}
-                        >
-                          <span className="connections__link-layout">
-                            <Icon
-                              name="arrow_outward"
-                              className="connections__link-icon"
-                              size={14}
-                            />
-                            <span className="connections__link-title">{link.sourceTitle}</span>
-                          </span>
-                        </button>
-                        {context.length > 0 ? (
-                          <p className="connections__context">{context}</p>
-                        ) : null}
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </details>
-
-            <details className="connections__section" open>
-              <summary className="connections__section-summary" id="connections-mentions">
-                {t('web.connections.mentions.title')}
-              </summary>
+            <RailSection
+              id="connections-mentions"
+              title={t('web.connections.mentions.title')}
+              count={mentions?.mentions.length ?? 0}
+            >
               <div className="connections__section-header">
                 {mentions !== null && mentions.mentions.length > 0 ? (
                   <button
@@ -211,11 +231,7 @@ export function ConnectionsPanel() {
                           }}
                         >
                           <span className="connections__link-layout">
-                            <Icon
-                              name="arrow_outward"
-                              className="connections__link-icon"
-                              size={14}
-                            />
+                            <LinkIcon type={typeOf(mention.sourceId, mention.sourcePath)} />
                             <span className="connections__link-title">{mention.sourceTitle}</span>
                           </span>
                         </button>
@@ -227,26 +243,43 @@ export function ConnectionsPanel() {
                   })}
                 </ul>
               )}
-            </details>
-
-            <details className="connections__section" open>
-              <summary className="connections__section-summary" id="connections-graph">
-                {t('web.connections.graph.title')}
-              </summary>
-              {graph === null ? (
-                <p className="connections__empty">{t('web.connections.graph.empty')}</p>
-              ) : (
-                <LocalGraph
-                  nodes={graph.nodes}
-                  edges={graph.edges}
-                  centerRef={ref}
-                  onNavigate={navigateTo}
-                />
-              )}
-            </details>
+            </RailSection>
           </>
         )}
       </div>
     </aside>
+  );
+}
+
+function LinkIcon({ type }: { readonly type: NoteListItem['type'] }) {
+  return type === null ? (
+    <Icon name="arrow_outward" className="connections__link-icon" size={20} />
+  ) : (
+    <NoteTypeIcon type={type} size={20} />
+  );
+}
+
+function RailSection({
+  id,
+  title,
+  count,
+  children,
+}: {
+  readonly id: string;
+  readonly title: string;
+  readonly count?: number;
+  readonly children: ReactNode;
+}) {
+  return (
+    <details className="connections__section" open>
+      <summary className="connections__section-summary" id={id}>
+        <h3 className="rail-title">
+          {title}
+          {count === undefined ? null : <span className="rail-title__count">{count}</span>}
+        </h3>
+        <Icon name="chevron_right" className="connections__chevron" size={20} />
+      </summary>
+      {children}
+    </details>
   );
 }

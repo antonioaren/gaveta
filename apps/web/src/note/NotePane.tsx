@@ -5,6 +5,8 @@ import type { NoteListItem } from '../api/types.ts';
 import { fetchNoteHtml } from '../api/note-read.ts';
 import { VisualNoteEditor, type VisualNoteEditorHandle } from '../editor/VisualNoteEditor.tsx';
 import { Button } from '../ui/Button.tsx';
+import { NoteTypeIcon } from '../ui/Icon.tsx';
+import { noteTypeMessageKeyForFilter } from '../i18n/note-type-label.ts';
 import { isGhostViewerRef } from '../new-note/ghost-viewer-ref.ts';
 import { useNewNoteDialog } from '../new-note/useNewNoteDialog.ts';
 import { isNoteUlid } from '../notes/viewer-ref.ts';
@@ -157,13 +159,29 @@ export function NotePane({ notes, onNoteOp, onExportNote }: NotePaneProps) {
   const canEdit = !deleted && noteId !== null;
   const showModeButtons = canEdit && !editingAny;
   const showVisualEditActions = inVisualEdit;
+  const title = listItem?.title ?? activeTab.title;
+  const path = listItem?.path ?? activeTab.path;
+  const type = listItem?.type ?? null;
+  const typeKey = type === null ? null : noteTypeMessageKeyForFilter(type);
+  // The rendered note and the visual editor print the title themselves.
+  const titleRendered = !deleted && noteId !== null && !inCodeMode;
 
   return (
     <section className="note-pane" aria-label={t('web.note.aria')}>
       <header className="note-toolbar">
         <div className="note-toolbar__leading">
-          <h1 className="note-toolbar__title">{activeTab.title}</h1>
-          <p className="note-toolbar__path">{activeTab.path}</p>
+          <h1 className={titleRendered ? 'visually-hidden' : 'note-toolbar__title'}>{title}</h1>
+          <p className="note-toolbar__file">
+            {listItem !== null ? (
+              <span className="note-toolbar__type">
+                <NoteTypeIcon type={type} size={22} />
+                {typeKey === null ? t('web.explorer.type.noType') : t(typeKey)}
+              </span>
+            ) : null}
+            <span className="note-toolbar__path" title={path}>
+              {path}
+            </span>
+          </p>
           {taskError !== null && !editingAny ? (
             <p className="note-pane__error" role="alert">
               {taskError}

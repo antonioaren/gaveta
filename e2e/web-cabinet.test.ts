@@ -138,6 +138,11 @@ it('turns the cabinet into a panel on a phone', async () => {
     await note.waitFor({ state: 'hidden' });
     await page.getByTestId('note-render-frame').waitFor({ state: 'visible' });
     expect(await opener.evaluate((node) => node === document.activeElement)).toBe(true);
+
+    await page.getByTestId('note-actions-menu-trigger').click();
+    const menu = await page.getByRole('menu').boundingBox();
+    expect(menu?.x).toBeGreaterThanOrEqual(0);
+    expect((menu?.x ?? 0) + (menu?.width ?? 0)).toBeLessThanOrEqual(390);
     expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
   });
 }, 120_000);
