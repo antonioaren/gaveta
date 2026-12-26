@@ -23,7 +23,12 @@ const VALID = { type: 'gaveta:reading', size: 'large', width: 'wide', font: 'san
 
 beforeAll(() => {
   window.scrollBy = vi.fn();
-  runInThisContext(readFileSync(join(import.meta.dirname, '../assets/render-bridge.js'), 'utf8'));
+  runInThisContext(
+    readFileSync(
+      join(import.meta.dirname, '../../../../packages/server/assets/render-bridge.js'),
+      'utf8',
+    ),
+  );
 });
 
 beforeEach(() => {
@@ -69,9 +74,9 @@ describe('gaveta:reading', () => {
 describe('gaveta:escape', () => {
   function pressed(key: string): unknown[] {
     const postMessage = vi.fn();
-    const parent = vi.spyOn(window, 'parent', 'get').mockReturnValue({
-      postMessage,
-    } as unknown as Window);
+    const parent = vi
+      .spyOn(window, 'parent', 'get')
+      .mockReturnValue({ postMessage } as unknown as Window);
     document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
     parent.mockRestore();
     return postMessage.mock.calls;
@@ -85,5 +90,36 @@ describe('gaveta:escape', () => {
   it('leaves Escape to the slides while they are presenting', () => {
     root.classList.add('gaveta-presenting');
     expect(pressed('Escape')).toEqual([]);
+  });
+});
+
+describe('gaveta:navigate', () => {
+  function clicked(attributes: string): { readonly sent: unknown[]; readonly followed: boolean } {
+    document.body.innerHTML = `<a ${attributes}>link</a>`;
+    const postMessage = vi.fn();
+    const parent = vi
+      .spyOn(window, 'parent', 'get')
+      .mockReturnValue({ postMessage } as unknown as Window);
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+    document.querySelector('a')?.dispatchEvent(click);
+    parent.mockRestore();
+    return { sent: postMessage.mock.calls, followed: !click.defaultPrevented };
+  }
+
+  const toNote = [[{ type: 'gaveta:navigate', ref: '01NOTE' }, '*']];
+
+  it('opens a note link through the shell, whatever file its href names', () => {
+    for (const href of ['', 'href="#"', 'href="other.html"', 'href="../a/other.html#part"']) {
+      expect(clicked(`data-g-to="01NOTE" ${href}`), href).toEqual({
+        sent: toNote,
+        followed: false,
+      });
+    }
+  });
+
+  it('leaves links that are not to notes alone', () => {
+    for (const link of ['href="#part"', 'data-g-to="01NOTE" href="https://example.com/"']) {
+      expect(clicked(link), link).toEqual({ sent: [], followed: true });
+    }
   });
 });

@@ -125,7 +125,7 @@ describe('reading style', () => {
     expect(token(ruleBody(sans), '--font-reading')).toBe('var(--font-sans)');
     for (const [selector, value] of [
       ["html[data-reading-width='narrow']", '26em'],
-      ["html[data-reading-width='wide']", '35em'],
+      ["html[data-reading-width='wide']", '33em'],
       [sans, '28.5em'],
       [`${sans}[data-reading-width='narrow']`, '24.5em'],
       [`${sans}[data-reading-width='wide']`, '33em'],

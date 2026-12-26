@@ -17,6 +17,9 @@ import { NoteOpsHost } from '../note-ops/NoteOpsHost.tsx';
 import { MigrationHost } from '../migration/MigrationHost.tsx';
 import type { NoteListItem } from '../api/types.ts';
 import { ShellTopbar } from './ShellTopbar.tsx';
+import { ReadingBar } from '../reading/ReadingBar.tsx';
+import { ReadingProvider } from '../reading/ReadingProvider.tsx';
+import { useReading } from '../reading/useReading.ts';
 import { useMigrationActions } from '../migration/MigrationActionsContext.tsx';
 
 export function ShellLayout() {
@@ -24,13 +27,15 @@ export function ShellLayout() {
   return (
     <TabProvider>
       <MigrationHost onVaultChanged={vault.reload}>
-        <ShellLayoutBody
-          notes={vault.notes}
-          loading={vault.loading}
-          error={vault.error}
-          liveError={vault.liveError}
-          reload={vault.reload}
-        />
+        <ReadingProvider>
+          <ShellLayoutBody
+            notes={vault.notes}
+            loading={vault.loading}
+            error={vault.error}
+            liveError={vault.liveError}
+            reload={vault.reload}
+          />
+        </ReadingProvider>
       </MigrationHost>
     </TabProvider>
   );
@@ -50,6 +55,7 @@ function ShellLayoutBody({
   readonly reload: () => void;
 }) {
   const migration = useMigrationActions();
+  const reading = useReading();
   const location = useLocation();
   const graphMode = location.pathname === '/grafo';
   const tasksMode = location.pathname === '/tareas';
@@ -62,7 +68,8 @@ function ShellLayoutBody({
         {(openNoteOp) => (
           <SearchPaletteProvider>
             <SearchPaletteHost />
-            <div className="shell">
+            <div className={reading.active ? 'shell shell--reading' : 'shell'}>
+              <ReadingBar notes={notes} />
               <ShellTopbar />
               <TabBar />
               {graphMode ? (

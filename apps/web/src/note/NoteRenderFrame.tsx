@@ -5,6 +5,7 @@ import { useRenderFrameUrl } from './useRenderFrameUrl.ts';
 import { useI18n } from '../i18n/useI18n.ts';
 import { useTheme } from '../theme/useTheme.ts';
 import { postThemeToRenderIframe } from '../theme/sync-render-theme.ts';
+import { useReadingFrame } from '../reading/useReadingFrame.ts';
 import { sendScrollSectionToRenderIframe } from './send-scroll-section.ts';
 
 interface NoteRenderFrameProps {
@@ -35,6 +36,8 @@ export function NoteRenderFrame({
   const { resolved } = useTheme();
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const renderSrc = useRenderFrameUrl(noteId);
+
+  const postReading = useReadingFrame(iframeRef);
 
   const frameSrc =
     renderSrc === null
@@ -83,6 +86,7 @@ export function NoteRenderFrame({
       onLoad={() => {
         syncWindow();
         postThemeToRenderIframe(iframeRef.current?.contentWindow ?? null, resolved);
+        postReading();
         postScrollSection(iframeRef.current?.contentWindow ?? null, scrollSectionId);
         onIframeLoad?.();
       }}

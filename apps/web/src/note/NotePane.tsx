@@ -16,6 +16,7 @@ import { useNoteLiveState } from '../live/useNoteLiveState.ts';
 import { NoteRenderFrame } from './NoteRenderFrame.tsx';
 import { NoteCodeMode } from './NoteCodeMode.tsx';
 import { NoteMetaPanel } from './NoteMetaPanel.tsx';
+import { ReadButton } from '../reading/ReadButton.tsx';
 import { useI18n } from '../i18n/useI18n.ts';
 import { messageFromCaught } from '../i18n/api-error-message.ts';
 import { useRenderBridgeHost } from './useRenderBridgeHost.ts';
@@ -199,6 +200,7 @@ export function NotePane({ notes, onNoteOp, onExportNote }: NotePaneProps) {
           ) : null}
           {showModeButtons ? (
             <>
+              <ReadButton />
               <CopyGavetaLinkButton noteId={noteId} noteRef={activeTab.ref} sectionId={sectionId} />
               <NoteToolbarPrimary
                 loadingEdit={loadingEdit}

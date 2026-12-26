@@ -96,7 +96,10 @@ it('shows only the bar and the note, and keeps the reader in place both ways', a
   expect(await page.getByTestId('search-palette-trigger').isVisible()).toBe(false);
   expect(await page.getByTestId('note-read-button').isVisible()).toBe(false);
   const box = await page.getByTestId('note-render-frame').boundingBox();
+  const bar = await page.getByTestId('reading-bar').boundingBox();
   expect(box?.width).toBe(1440);
+  expect(box?.y).toBe(bar?.height);
+  expect((box?.y ?? 0) + (box?.height ?? 0)).toBe(900);
   expect(await firstVisible()).toBe(before);
 
   const stops: string[] = [];
@@ -104,11 +107,8 @@ it('shows only the bar and the note, and keeps the reader in place both ways', a
   for (let index = 0; index < 12; index += 1) {
     await page.keyboard.press('Tab');
     const stop = await page.evaluate(() => {
-      const active = document.activeElement;
-      if (active === null || active.closest('[data-testid="reading-bar"]') !== null) {
-        return 'bar';
-      }
-      return active.tagName;
+      const active = document.activeElement ?? document.body;
+      return active.closest('[data-testid="reading-bar"]') === null ? active.tagName : 'bar';
     });
     if (stop === 'IFRAME') {
       break;
@@ -221,6 +221,11 @@ it('fits a phone without sideways scroll and keeps the controls one tap away', a
     );
   expect(await overflow()).toBeLessThanOrEqual(0);
   expect((await page.getByTestId('reading-bar').boundingBox())?.height).toBeLessThanOrEqual(72);
+  const column = await frame.locator('body').evaluate(() => {
+    const main = document.querySelector('.gaveta-render__main');
+    return (main?.clientWidth ?? 0) / window.innerWidth;
+  });
+  expect(column).toBeGreaterThan(0.9);
   await page.getByTestId('reading-options-toggle').click();
   await option('Texto', 'Grande').click();
   await frame.locator('html[data-reading-size="large"]').waitFor();

@@ -238,6 +238,45 @@ html:has(meta[name='gaveta:type'][content='design']) body {
   font-size: 1.0625rem;
 }
 
+/*
+ * Reading settings, set on <html> by the app (`gaveta:reading`). A bare note has no attributes and
+ * the medium and serif choices have no rule, so both look the same. Presented slides fill a fixed
+ * stage, so they ignore the text size.
+ */
+html[data-reading-size='small']:not(.gaveta-presenting) {
+  --font-size-base: 1.0625rem;
+}
+
+html[data-reading-size='large']:not(.gaveta-presenting) {
+  --font-size-base: 1.3125rem;
+}
+
+html[data-reading-size='largest']:not(.gaveta-presenting) {
+  --font-size-base: 1.4375rem;
+}
+
+html[data-reading-width='narrow'] {
+  --measure: 26em;
+}
+
+html[data-reading-width='wide'] {
+  --measure: 33em;
+}
+
+/* More sans letters fit in one em, so the same line length needs fewer em. */
+html[data-reading-font='sans'] {
+  --measure: 28.5em;
+  --font-reading: var(--font-sans);
+}
+
+html[data-reading-font='sans'][data-reading-width='narrow'] {
+  --measure: 24.5em;
+}
+
+html[data-reading-font='sans'][data-reading-width='wide'] {
+  --measure: 33em;
+}
+
 /* Short labels and controls keep the sans face; running text is serif. */
 .note-type,
 .note-meta,
@@ -885,10 +924,25 @@ gaveta-embed::before {
 }
 
 @media (max-width: 36rem) {
+  :root {
+    --font-size-base: 1.0625rem;
+  }
+
+  html[data-reading-size='small']:not(.gaveta-presenting) {
+    --font-size-base: 1rem;
+  }
+
+  html[data-reading-size='large']:not(.gaveta-presenting) {
+    --font-size-base: 1.1875rem;
+  }
+
+  html[data-reading-size='largest']:not(.gaveta-presenting) {
+    --font-size-base: 1.3125rem;
+  }
+
   body {
     margin: var(--space-4) auto;
     padding: 0 var(--space-3) var(--space-8);
-    font-size: 1.0625rem;
   }
 
   h1 {
@@ -1256,5 +1310,10 @@ html.gaveta-presenting .gaveta-slides-deck section.slide[data-gaveta-slide-activ
 
   .gaveta-render__toc {
     position: static;
+    grid-column: 1;
+  }
+
+  .gaveta-render__main {
+    grid-row: 2;
   }
 }

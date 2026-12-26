@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
-import { MemoryRouter, useNavigate } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { NoteListItem } from '../api/types.ts';
 import { renderWithI18n } from '../i18n/render-with-i18n.tsx';
@@ -42,20 +42,26 @@ function Probe() {
 }
 
 function renderReading(path = '/nota/01NOTE') {
+  const shell = (
+    <ReadingProvider>
+      <ReadingBar notes={[DECK, BOARD]} />
+      <ReadButton />
+      <Probe />
+      <NoteRenderFrame
+        noteId="01NOTE"
+        title="Note"
+        reloadGeneration={0}
+        scrollSectionId={null}
+        onIframeWindow={vi.fn()}
+      />
+    </ReadingProvider>
+  );
   return renderWithI18n(
     <MemoryRouter initialEntries={[path]}>
-      <ReadingProvider>
-        <ReadingBar notes={[DECK, BOARD]} />
-        <ReadButton />
-        <Probe />
-        <NoteRenderFrame
-          noteId="01NOTE"
-          title="Note"
-          reloadGeneration={0}
-          scrollSectionId={null}
-          onIframeWindow={vi.fn()}
-        />
-      </ReadingProvider>
+      <Routes>
+        <Route path="/nota/:ref" element={shell} />
+        <Route path="/grafo" element={shell} />
+      </Routes>
     </MemoryRouter>,
     { locale: 'en' },
   );

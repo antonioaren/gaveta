@@ -1,1 +1,248 @@
 /* Reading view and its controls (T3.27). */
+
+/* The parent only has a minimum height, so a percentage would collapse to the content. */
+.shell--reading {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-surface-elevated);
+}
+
+.shell--reading .cabinet,
+.shell--reading .shell-header,
+.shell--reading .explorer,
+.shell--reading .tab-strip,
+.shell--reading .tab-bar,
+.shell--reading .note-toolbar,
+.shell--reading .note-meta-panel,
+.shell--reading .shell__rail {
+  display: none;
+}
+
+.shell--reading > :not(.reading-bar),
+.shell--reading .shell__main {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.shell--reading .shell__columns {
+  display: flex;
+}
+
+.shell--reading .shell__main {
+  display: flex;
+  flex-direction: column;
+  border: none;
+  background: none;
+}
+
+/* As a grid, the note would move up into the row the hidden toolbar leaves. */
+.shell--reading .note-pane {
+  display: flex;
+  height: auto;
+}
+
+.shell--reading .note-pane__stage {
+  padding: 0;
+}
+
+.shell--reading .note-pane__frame {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* A draft left open in another tab still needs its Save and Cancel buttons. */
+.shell--reading .note-toolbar:has(.note-toolbar__edit-actions) {
+  display: flex;
+}
+
+.reading-bar {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 18px;
+  padding: 8px clamp(14px, 2.4vw, 32px);
+  border-top: 4px solid var(--shell-here);
+  border-bottom: 1px solid var(--color-hairline);
+  background: var(--color-surface-elevated);
+}
+
+.reading-bar__options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+}
+
+.reading-bar__group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.reading-bar__label {
+  padding-inline-end: 6px;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.reading-bar__open,
+.reading-bar__toggle,
+.reading-bar__choice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-text);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.reading-bar__open {
+  gap: 10px;
+  margin-inline-start: -10px;
+  padding: 0 10px;
+  font-weight: 600;
+}
+
+.reading-bar__toggle {
+  display: none;
+  gap: 8px;
+  padding: 0 10px;
+  font-weight: 500;
+}
+
+.reading-bar__choice {
+  gap: 7px;
+  padding: 0 10px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.reading-bar__open:hover,
+.reading-bar__toggle:hover,
+.reading-bar__choice:hover {
+  background: var(--color-code-bg);
+}
+
+.reading-bar__choice[aria-pressed='true'] {
+  background: var(--color-hairline);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+}
+
+.reading-bar__open:focus-visible,
+.reading-bar__toggle:focus-visible,
+.reading-bar__choice:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 78rem) {
+  .reading-bar__toggle {
+    display: flex;
+  }
+
+  .reading-bar__options {
+    display: none;
+    flex-basis: 100%;
+  }
+
+  .reading-bar__options--open {
+    display: flex;
+  }
+}
+
+@media (max-width: 40rem) {
+  .reading-bar__label {
+    min-width: 3.25rem;
+  }
+
+  .reading-bar__choice {
+    padding: 0 9px;
+  }
+}
+
+/*
+ * The visual editor shows the note in this document, so it repeats the values that
+ * packages/core/src/theme/theme-content.css gives to rendered notes (reading-editor.test.ts).
+ */
+.visual-editor {
+  --editor-size: 1.1875rem;
+}
+
+.visual-editor__content {
+  container-type: inline-size;
+  background: var(--color-surface-elevated);
+}
+
+.visual-editor__surface {
+  max-width: var(--measure);
+  margin: 0 auto;
+  font-family: var(--font-reading);
+  font-size: var(--editor-size);
+  line-height: var(--line-height-base);
+}
+
+.visual-editor__html-block-label,
+.visual-editor__iframe-placeholder {
+  font-family: var(--font-sans);
+}
+
+html[data-reading-size='small'] .visual-editor {
+  --editor-size: 1.0625rem;
+}
+
+html[data-reading-size='large'] .visual-editor {
+  --editor-size: 1.3125rem;
+}
+
+html[data-reading-size='largest'] .visual-editor {
+  --editor-size: 1.4375rem;
+}
+
+html[data-reading-width='narrow'] .visual-editor {
+  --measure: 26em;
+}
+
+html[data-reading-width='wide'] .visual-editor {
+  --measure: 33em;
+}
+
+html[data-reading-font='sans'] .visual-editor {
+  --measure: 28.5em;
+  --font-reading: var(--font-sans);
+}
+
+html[data-reading-font='sans'][data-reading-width='narrow'] .visual-editor {
+  --measure: 24.5em;
+}
+
+html[data-reading-font='sans'][data-reading-width='wide'] .visual-editor {
+  --measure: 33em;
+}
+
+@container (max-width: 36rem) {
+  .visual-editor__surface {
+    --editor-size: 1.0625rem;
+  }
+
+  html[data-reading-size='small'] .visual-editor__surface {
+    --editor-size: 1rem;
+  }
+
+  html[data-reading-size='large'] .visual-editor__surface {
+    --editor-size: 1.1875rem;
+  }
+
+  html[data-reading-size='largest'] .visual-editor__surface {
+    --editor-size: 1.3125rem;
+  }
+}
