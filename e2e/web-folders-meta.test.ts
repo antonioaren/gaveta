@@ -90,6 +90,7 @@ it('REQ-APP-18: creates a folder and edits tags from the note pane', async () =>
 
     await page.getByTestId(`explorer-note-${NOTE_X.path}`).click();
     await page.getByTestId('note-meta-panel').waitFor({ state: 'visible' });
+    await page.getByTestId('note-meta-edit').click();
     await page.getByTestId('note-meta-tags').fill('e2e, carpetas');
     await page.getByTestId('note-meta-aliases').fill('Equis demo');
     const saveDone = page.waitForResponse(

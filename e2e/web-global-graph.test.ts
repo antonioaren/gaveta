@@ -81,13 +81,13 @@ it('REQ-GRAPH-04: global graph filters and opens a note by ULID', async () => {
 
     await page.getByRole('heading', { name: 'Grafo global' }).waitFor({ state: 'visible' });
     await page.getByText(/\d+ nodos ·/).waitFor({ state: 'visible' });
-    const carpeta = page.getByLabel('Carpeta');
+    const carpeta = page.getByRole('main').getByLabel('Carpeta');
     await carpeta.locator('option[value="enlaces"]').waitFor({ state: 'attached' });
     await carpeta.selectOption('enlaces');
     await page.getByText(/\d+ nodos ·/).waitFor({ state: 'visible' });
     await page.getByRole('img', { name: 'Grafo global del vault' }).waitFor({ state: 'visible' });
 
-    const node = page.getByRole('button', { name: 'Enlace 01' });
+    const node = page.getByRole('main').getByRole('button', { name: 'Enlace 01' });
     await node.waitFor({ state: 'visible' });
     await node.click();
 

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { screen, waitFor } from '@testing-library/react';
+import { cleanup, screen, waitFor } from '@testing-library/react';
 import { renderWithI18n } from '../i18n/render-with-i18n.tsx';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -15,11 +15,12 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  cleanup();
   vi.unstubAllGlobals();
   clearSessionToken();
 });
 
-it('renders backlink context as plain text without HTML', async () => {
+function stubConnectionsApi(): void {
   vi.stubGlobal(
     'fetch',
     vi.fn<typeof fetch>((input) => {
@@ -89,7 +90,16 @@ it('renders backlink context as plain text without HTML', async () => {
                 tag: null,
                 rel: null,
                 folder: null,
-                nodes: [],
+                nodes: [
+                  {
+                    id: '01M5HGV8800000000000000003',
+                    title: 'Formas de enlace',
+                    type: 'slides',
+                    tags: [],
+                    path: 'formas-de-enlace.html',
+                    ghost: false,
+                  },
+                ],
                 edges: [],
               },
             }),
@@ -98,7 +108,9 @@ it('renders backlink context as plain text without HTML', async () => {
       return Promise.reject(new Error(`unexpected fetch ${path}`));
     }),
   );
+}
 
+function renderPanel(): void {
   renderWithI18n(
     <MemoryRouter initialEntries={[`/nota/${DESTINO_ID}`]}>
       <TabProvider>
@@ -109,10 +121,33 @@ it('renders backlink context as plain text without HTML', async () => {
     </MemoryRouter>,
     { locale: 'es' },
   );
+}
+
+it('renders backlink context as plain text without HTML', async () => {
+  stubConnectionsApi();
+  renderPanel();
 
   await waitFor(() => {
-    expect(screen.getByText('Formas de enlace')).toBeInTheDocument();
+    expect(screen.getByText('Atajo a Destino')).toBeInTheDocument();
   });
-  expect(screen.getByText('Atajo a Destino')).toBeInTheDocument();
   expect(screen.queryByRole('emphasis')).not.toBeInTheDocument();
+});
+
+it('lists the graph, backlinks, outgoing links and mentions in that order, with counts', async () => {
+  stubConnectionsApi();
+  renderPanel();
+
+  const backlinks = await screen.findByRole('heading', { name: /^Backlinks/ });
+  expect(
+    screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent),
+  ).toEqual(['Grafo local', 'Backlinks1', 'Salientes0', 'Menciones0']);
+  expect(backlinks.closest('summary')).toHaveAttribute('id', 'connections-backlinks');
+});
+
+it('shows the type icon of a linked note', async () => {
+  stubConnectionsApi();
+  renderPanel();
+
+  const row = (await screen.findByText('Atajo a Destino')).closest('li');
+  expect(row?.querySelector('.note-type-icon--slides')).not.toBeNull();
 });
