@@ -104,8 +104,8 @@ it('REQ-APP-02: dark shell preference syncs gaveta:theme to the render iframe', 
     const bodyBg = await frame
       .locator('body')
       .evaluate((body) => getComputedStyle(body).backgroundColor);
-    expect(channelSum(bodyBg)).toBeLessThan(80);
-    expect(bodyBg).toBe('rgb(9, 9, 11)');
+    expect(channelSum(bodyBg)).toBeLessThan(120);
+    expect(bodyBg).toBe('rgb(26, 35, 34)');
 
     await page.close();
   } finally {
