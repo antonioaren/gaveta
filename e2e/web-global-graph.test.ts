@@ -139,7 +139,8 @@ it('REQ-GRAPH-04: every card is in view without overlaps, and a focused card sta
       for (let step = 0; step < 6; step += 1) {
         await zoomIn.click();
       }
-      await page.locator('body').press('Tab');
+      // Start at the last filter: the note list comes first in the page and would use up the steps.
+      await page.getByRole('main').getByRole('checkbox').last().press('Tab');
       let focusedCards = 0;
       for (let step = 0; step < 40; step += 1) {
         const focused = await page.evaluate(() => {

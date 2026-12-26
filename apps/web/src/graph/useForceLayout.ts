@@ -37,23 +37,25 @@ export function useForceLayout(
     return JSON.stringify(request);
   }, [nodes, edges, board, gap]);
 
-  // One worker for the whole view: replies to older requests are ignored, not cancelled.
-  useEffect(() => {
-    const worker = new Worker(new URL('./force-layout.worker.ts', import.meta.url), {
-      type: 'module',
-    });
-    workerRef.current = worker;
-    return () => {
+  useEffect(
+    () => () => {
+      workerRef.current?.terminate();
       workerRef.current = null;
-      worker.terminate();
-    };
-  }, []);
+    },
+    [],
+  );
 
   useEffect(() => {
-    const worker = workerRef.current;
-    if (serialized === null || worker === null) {
+    if (serialized === null) {
       return;
     }
+    // One worker for the whole view: replies to older requests are ignored, not cancelled.
+    // It starts with the first layout, because a worker stopped while its script loads leaves
+    // that request open, and strict mode mounts twice.
+    const worker = (workerRef.current ??= new Worker(
+      new URL('./force-layout.worker.ts', import.meta.url),
+      { type: 'module' },
+    ));
     const request = JSON.parse(serialized) as LayoutRequest;
     requestIdRef.current += 1;
     const id = requestIdRef.current;

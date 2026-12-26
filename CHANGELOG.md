@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Reading view: "Read" hides everything but the note, with text size, line width, font and light or dark paper, all remembered.
+- Global graph: zoom buttons, a button to show the whole graph, and keyboard focus that brings a card into view.
+- On narrow windows the note list opens as a panel.
+
 - Command palette and global search (Ctrl/Cmd+K): debounced FTS search, navigation commands, accessible combobox/listbox, and safe snippet highlights (REQ-APP-04).
 - Global graph view (`/grafo`): whole-vault graph from `/api/graph` with type, folder, tag, and `rel` filters, optional tag nodes and hide-orphans, pan/zoom, neighbor highlight on hover, per-type legend, ghost nodes with copy-ready `gaveta new` command, and worker-backed capped force layout for large vaults (REQ-GRAPH-04).
 - Viewer connections panel: outgoing links, backlinks with plain-text context snippets, and a local force-layout graph with per-type node colors; navigation uses ULID refs via the shell router (REQ-APP-01).
@@ -24,6 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Clicking a link between notes opens the linked note instead of showing an error in the frame.
+- The note list marks the open note, and the selected tab follows back and forward.
+- Graph nodes are no longer hidden from screen readers.
 - `gaveta update` recognises every earlier default `theme.css`, so untouched vaults no longer stay on an old theme.
 - The text column of a rendered `doc` note no longer shrinks when the note has an outline.
 - Connections panel and search palette ignore stale API responses when the active note or query changes (abort + cancelled guard).
@@ -31,6 +38,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The app has a new layout: a petrol cabinet on the left in every view, folders as drawers, filters behind a button, and open notes as folder tabs above a sheet of paper. Tags and aliases take one line, with the form one click away.
+- Icons are Material Symbols, each note type has its own, and the interface uses the Barlow typeface.
+- Global graph shows notes as cards that do not overlap, with type icon, title and link count. The local graph labels nearby notes and marks the open one.
+- Tasks view shows open and done counts, dates in your language, priority steps and the type of the source note, and fits narrow windows.
+- The visual editor uses the reading font, size and line width.
 - Default note theme and app colours use a softer petrol palette made for long reading: 19px serif text, lines of about 68 characters, no pure black or white, and quieter callouts and links. Vaults with an untouched `theme.css` get it on upgrade; customised themes are left alone.
 - `gaveta import` and `gaveta export` human output lists each failed source or export conflict with stable error code and Spanish reason (not only counts).
 - Markdown import warns on mapped Obsidian callout kinds and `![[…]]` embeds (`W_IMPORT_UNSUPPORTED`); callout HTML uses paragraph breaks so md→html→md stays stable for supported callouts.

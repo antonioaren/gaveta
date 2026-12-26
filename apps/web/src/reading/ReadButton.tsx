@@ -21,7 +21,7 @@ export function ReadButton() {
     <button
       ref={buttonRef}
       type="button"
-      className="ui-btn ui-btn--ghost ui-btn--md note-read-button"
+      className="ui-btn ui-btn--outline ui-btn--md note-read-button"
       data-testid="note-read-button"
       onClick={enter}
     >
