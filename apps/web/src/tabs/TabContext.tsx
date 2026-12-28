@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { TabContext, type TabContextValue, type ViewerTab } from './tab-context-state.ts';
 
 function tabIdForRef(ref: string): string {
@@ -9,7 +9,13 @@ function tabIdForRef(ref: string): string {
 export function TabProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const [tabs, setTabs] = useState<ViewerTab[]>([]);
-  const [activeTabId, setActiveTabId] = useState<string | null>(null);
+  const [openedTabId, setActiveTabId] = useState<string | null>(null);
+  const { ref: encodedRef } = useParams();
+  // Back and forward change the address without opening a tab, so the address wins.
+  const addressTab = tabs.find(
+    (tab) => encodedRef !== undefined && tab.ref === decodeURIComponent(encodedRef),
+  );
+  const activeTabId = addressTab?.id ?? openedTabId;
 
   const openTab = useCallback(
     (ref: string, title: string, path: string, noteId: string | null) => {

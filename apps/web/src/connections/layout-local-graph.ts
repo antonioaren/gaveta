@@ -14,6 +14,12 @@ export function layoutLocalGraph(
   width: number,
   height: number,
   iterations = 48,
+  gap?: number,
 ): Map<string, ForceLayoutPosition> {
-  return computeForceLayout(nodes, edges, { width, height, maxIterations: iterations });
+  return computeForceLayout(nodes, edges, {
+    width,
+    height,
+    maxIterations: iterations,
+    ...(gap === undefined ? {} : { gap }),
+  });
 }

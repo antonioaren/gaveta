@@ -82,10 +82,13 @@ describe('T2.10 global graph XSS labels', () => {
       await page.goto(url, { waitUntil: 'networkidle' });
       await page.goto(new URL('/grafo', url).toString(), { waitUntil: 'networkidle' });
       await page.getByRole('heading', { name: 'Grafo global' }).waitFor({ state: 'visible' });
-      await page.getByRole('img', { name: 'Grafo global del vault' }).waitFor({ state: 'visible' });
+      await page
+        .getByRole('group', { name: 'Grafo global del vault' })
+        .waitFor({ state: 'visible' });
 
       const labelText = '<script>alert(1)</script>';
       await page
+        .getByRole('main')
         .getByRole('button', { name: labelText })
         .waitFor({ state: 'visible', timeout: 30_000 });
       const svgHtml = await page.locator('.graph-view__svg').innerHTML();
@@ -94,13 +97,13 @@ describe('T2.10 global graph XSS labels', () => {
       expect(await labelNode.count()).toBeGreaterThan(0);
 
       const ghostTitle = '<script>alert(9)</script>';
-      await page.getByRole('button', { name: ghostTitle }).click();
+      await page.getByRole('main').getByRole('button', { name: ghostTitle }).click();
       const ghostHeading = page.locator('.graph-view__ghost-title');
       await ghostHeading.waitFor({ state: 'visible' });
       expect(await ghostHeading.innerText()).toBe(ghostTitle);
       expect(await page.locator('.graph-view__ghost-title script').count()).toBe(0);
       await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
-      await page.getByRole('button', { name: 'Copiar comando CLI' }).click();
+      await page.getByRole('main').getByRole('button', { name: 'Copiar comando CLI' }).click();
       const commandStatus = page.locator('.graph-view__ghost-command');
       await commandStatus.waitFor({ state: 'visible' });
       const statusText = await commandStatus.innerText();

@@ -121,6 +121,7 @@ it('filters explorer notes by lifecycle status chip', async () => {
     await page.getByTestId('explorer-note-activa.html').waitFor();
     await page.getByTestId('explorer-note-plana.html').waitFor();
 
+    await page.getByTestId('explorer-filter-toggle').click();
     await page.getByTestId('explorer-status-chip-active').click();
     await page.getByTestId('explorer-note-activa.html').waitFor();
     await page.getByTestId('explorer-note-plana.html').waitFor({ state: 'detached' });

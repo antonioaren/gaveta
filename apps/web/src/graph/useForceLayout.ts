@@ -1,65 +1,81 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ForceLayoutEdge, ForceLayoutNode, ForceLayoutPosition } from './force-layout.ts';
 import type { LayoutWorkerRequest, LayoutWorkerResponse } from './force-layout.worker.ts';
 
-const EMPTY_LAYOUT = new Map<string, ForceLayoutPosition>();
+export interface BoardLayout {
+  readonly positions: ReadonlyMap<string, ForceLayoutPosition>;
+  /** Board the positions belong to; it can lag behind the canvas while a new one is computed. */
+  readonly width: number;
+  readonly height: number;
+}
 
+type LayoutRequest = Omit<LayoutWorkerRequest, 'id'>;
+
+/** Lays out the board in a worker. A null board means that the canvas has no size yet. */
 export function useForceLayout(
   nodes: readonly ForceLayoutNode[],
   edges: readonly ForceLayoutEdge[],
-  width: number,
-  height: number,
-): { readonly layout: Map<string, ForceLayoutPosition> | null; readonly computing: boolean } {
-  const [layout, setLayout] = useState<Map<string, ForceLayoutPosition> | null>(null);
-  const [computing, setComputing] = useState(nodes.length > 0);
-  const isEmpty = nodes.length === 0;
+  board: { readonly width: number; readonly height: number } | null,
+  gap: number,
+): { readonly layout: BoardLayout | null; readonly computing: boolean } {
+  const [layout, setLayout] = useState<BoardLayout | null>(null);
+  const [settled, setSettled] = useState<string | null>(null);
+  const workerRef = useRef<Worker | null>(null);
+  const requestIdRef = useRef(0);
 
-  const serialized = useMemo(
-    () => JSON.stringify({ nodes, edges, width, height }),
-    [nodes, edges, width, height],
+  const serialized = useMemo(() => {
+    if (board === null || nodes.length === 0) {
+      return null;
+    }
+    const request: LayoutRequest = {
+      nodes,
+      edges: edges.map(({ from, to }) => ({ from, to })),
+      width: board.width,
+      height: board.height,
+      gap,
+    };
+    return JSON.stringify(request);
+  }, [nodes, edges, board, gap]);
+
+  useEffect(
+    () => () => {
+      workerRef.current?.terminate();
+      workerRef.current = null;
+    },
+    [],
   );
 
   useEffect(() => {
-    if (isEmpty) {
+    if (serialized === null) {
       return;
     }
-    const worker = new Worker(new URL('./force-layout.worker.ts', import.meta.url), {
-      type: 'module',
-    });
-    const currentId = 1;
+    // One worker for the whole view: replies to older requests are ignored, not cancelled.
+    // It starts with the first layout, because a worker stopped while its script loads leaves
+    // that request open, and strict mode mounts twice.
+    const worker = (workerRef.current ??= new Worker(
+      new URL('./force-layout.worker.ts', import.meta.url),
+      { type: 'module' },
+    ));
+    const request = JSON.parse(serialized) as LayoutRequest;
+    requestIdRef.current += 1;
+    const id = requestIdRef.current;
     worker.onmessage = (event: MessageEvent<LayoutWorkerResponse>) => {
-      if (event.data.id !== currentId) {
+      if (event.data.id !== id) {
         return;
       }
-      const next = new Map<string, ForceLayoutPosition>();
-      for (const entry of event.data.positions) {
-        next.set(entry.key, { x: entry.x, y: entry.y });
-      }
-      setLayout(next);
-      setComputing(false);
-      worker.terminate();
+      setLayout({
+        positions: new Map(event.data.positions.map(({ key, x, y }) => [key, { x, y }])),
+        width: request.width,
+        height: request.height,
+      });
+      setSettled(serialized);
     };
     worker.onerror = () => {
-      setComputing(false);
-      worker.terminate();
+      setSettled(serialized);
     };
-    const parsed = JSON.parse(serialized) as LayoutWorkerRequest;
-    const message: LayoutWorkerRequest = {
-      id: currentId,
-      nodes: parsed.nodes,
-      edges: parsed.edges,
-      width: parsed.width,
-      height: parsed.height,
-    };
+    const message: LayoutWorkerRequest = { id, ...request };
     worker.postMessage(message);
-    return () => {
-      worker.terminate();
-    };
-  }, [isEmpty, serialized]);
+  }, [serialized]);
 
-  if (isEmpty) {
-    return { layout: EMPTY_LAYOUT, computing: false };
-  }
-
-  return { layout, computing };
+  return { layout, computing: serialized !== null && settled !== serialized };
 }

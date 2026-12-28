@@ -1,0 +1,472 @@
+/* Graph nodes as cards (T3.26). Manila marks the active card and its links, nothing else. */
+
+.graph-view {
+  --graph-line: color-mix(in srgb, var(--shell-edge) 55%, var(--shell-cabinet-muted));
+  --graph-card: var(--shell-label);
+  --graph-card-text: var(--shell-label-text);
+  --graph-card-edge: transparent;
+  --graph-card-dim: #a9c6c4;
+  --graph-card-dim-text: var(--shell-label-text);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 0;
+  padding: var(--space-5) var(--space-6);
+}
+
+html[data-theme='dark'] .graph-view {
+  --graph-card: var(--color-surface-elevated);
+  --graph-card-text: var(--color-text);
+  --graph-card-edge: var(--shell-edge);
+  --graph-card-dim: var(--shell-cabinet);
+  --graph-card-dim-text: var(--shell-cabinet-muted);
+}
+
+.shell__main--graph {
+  container: graph / inline-size;
+  overflow: auto;
+}
+
+.graph-view__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3) var(--space-5);
+}
+
+.graph-view__heading {
+  flex: 1 1 15rem;
+}
+
+.graph-view__title {
+  margin: 0;
+  font: 700 2.125rem/1.1 var(--font-label);
+}
+
+.graph-view__hint {
+  margin: var(--space-1) 0 0;
+  color: var(--color-muted);
+  font: 500 0.9375rem/1.4 var(--font-sans);
+}
+
+.graph-view__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.graph-view__filters .field__label {
+  font: 500 0.875rem/1.3 var(--font-sans);
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.graph-view__filters select {
+  min-width: 7.25rem;
+  max-width: 14rem;
+  min-height: 44px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background-color: var(--color-surface-elevated);
+  color: var(--color-text);
+  font: 500 1rem/1.4 var(--font-sans);
+}
+
+.graph-view__filters .field--checkbox {
+  min-height: 44px;
+  font: 500 0.9375rem/1.4 var(--font-sans);
+}
+
+.graph-view__filters input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
+.graph-view__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+}
+
+.graph-view__canvas {
+  position: relative;
+  flex: 1 0 26rem;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--shell-cabinet);
+  cursor: grab;
+  touch-action: none;
+}
+
+.graph-view__canvas:active {
+  cursor: grabbing;
+}
+
+/* Out of flow, so that the canvas sets the size of the board and never the other way round. */
+.graph-view__svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.graph-view__edge {
+  stroke: var(--graph-line);
+  stroke-width: 1.25;
+}
+
+.graph-view__edge--dim {
+  opacity: 0.45;
+}
+
+.graph-view__svg--markers .graph-view__edge {
+  opacity: 0.4;
+}
+
+.graph-view__svg--markers .graph-view__edge--dim {
+  opacity: 0.15;
+}
+
+.graph-view__edge.graph-view__edge--active {
+  opacity: 1;
+  stroke: var(--shell-here);
+  stroke-width: 2.5;
+}
+
+.graph-view__node {
+  cursor: pointer;
+  outline: none;
+}
+
+.graph-view__halo {
+  fill: var(--shell-cabinet);
+}
+
+.graph-view__card {
+  fill: var(--graph-card);
+  stroke: var(--graph-card-edge);
+}
+
+.graph-view__label,
+.graph-view__count {
+  fill: var(--graph-card-text);
+  font:
+    600 15px Barlow,
+    var(--font-sans);
+  user-select: none;
+}
+
+.graph-view__count {
+  font-weight: 500;
+}
+
+.graph-view__node--dim .graph-view__card {
+  fill: var(--graph-card-dim);
+}
+
+.graph-view__node--dim :is(.graph-view__label, .graph-view__count) {
+  fill: var(--graph-card-dim-text);
+}
+
+/* A note that does not exist yet has an outline but no paper. */
+.graph-view__node--ghost .graph-view__card {
+  fill: var(--shell-cabinet);
+  stroke: var(--shell-cabinet-muted);
+  stroke-dasharray: 5 4;
+}
+
+.graph-view__node--tag .graph-view__card {
+  fill: var(--shell-drawer);
+  stroke: var(--shell-edge);
+}
+
+.graph-view__node:is(.graph-view__node--ghost, .graph-view__node--tag)
+  :is(.graph-view__label, .graph-view__count, .ui-icon) {
+  color: var(--shell-cabinet-text);
+  fill: var(--shell-cabinet-text);
+}
+
+.graph-view__node--near:is(.graph-view__node--ghost, .graph-view__node--tag) .graph-view__card {
+  stroke: var(--shell-cabinet-text);
+}
+
+.graph-view__node--dim:is(.graph-view__node--ghost, .graph-view__node--tag)
+  :is(.graph-view__label, .graph-view__count, .ui-icon) {
+  color: var(--shell-cabinet-muted);
+  fill: var(--shell-cabinet-muted);
+}
+
+.graph-view__node--doc .graph-view__card--marker {
+  fill: var(--shell-type-doc);
+}
+
+.graph-view__node--slides .graph-view__card--marker {
+  fill: var(--shell-type-slides);
+}
+
+.graph-view__node--todo .graph-view__card--marker {
+  fill: var(--shell-type-todo);
+}
+
+.graph-view__node--dashboard .graph-view__card--marker {
+  fill: var(--shell-type-dashboard);
+}
+
+.graph-view__node--design .graph-view__card--marker {
+  fill: var(--shell-type-design);
+}
+
+.graph-view__node--artifact .graph-view__card--marker {
+  fill: var(--shell-type-artifact);
+}
+
+.graph-view__card--marker {
+  stroke: var(--shell-cabinet);
+  stroke-width: 2;
+  paint-order: stroke;
+}
+
+.graph-view__node--dim .graph-view__card--marker {
+  opacity: 0.4;
+}
+
+.graph-view__node--active .graph-view__card.graph-view__card {
+  fill: var(--shell-here);
+  stroke: transparent;
+}
+
+.graph-view__node--active.graph-view__node--active
+  :is(.graph-view__label, .graph-view__count, .ui-icon) {
+  color: var(--shell-here-text);
+  fill: var(--shell-here-text);
+}
+
+.graph-view__node:focus-visible .graph-view__halo,
+.graph-view__node:focus-visible .graph-view__card--marker {
+  stroke: var(--shell-cabinet-text);
+  stroke-width: 2.5;
+}
+
+.graph-view__marker-card {
+  pointer-events: none;
+}
+
+.graph-view__aside {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-5);
+}
+
+.graph-view__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: 500 0.9375rem/1.5 var(--font-sans);
+}
+
+.graph-view__legend li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.graph-icon--ghost {
+  color: var(--color-muted);
+}
+
+.graph-icon--tag {
+  color: var(--color-accent);
+}
+
+.graph-view__zoom {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.graph-view__zoom .ui-icon-btn {
+  width: 44px;
+  height: 44px;
+}
+
+/* Opens on the side away from its card. */
+.graph-view__sheet {
+  position: absolute;
+  bottom: var(--space-4);
+  left: var(--space-4);
+  width: min(20rem, calc(100% - var(--space-4) * 2));
+}
+
+.graph-view__sheet--right {
+  right: var(--space-4);
+  left: auto;
+}
+
+.graph-view__ghost {
+  box-sizing: border-box;
+  max-height: 22rem;
+  padding: var(--space-4);
+  overflow: auto;
+  border-radius: 4px;
+  background: var(--color-surface-elevated);
+  box-shadow: var(--shadow-lg);
+  cursor: auto;
+  touch-action: auto;
+}
+
+.graph-view__ghost-close {
+  float: right;
+}
+
+.graph-view__ghost-title {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font: 600 1.25rem/1.3 var(--font-label);
+}
+
+.graph-view__ghost-hint {
+  margin: var(--space-1) 0 var(--space-3);
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+}
+
+.graph-view__ghost-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.graph-view__ghost-command {
+  margin: var(--space-3) 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  word-break: break-all;
+}
+
+.graph-view__status {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.graph-view__status--board {
+  padding: var(--space-4);
+  color: var(--shell-cabinet-muted);
+}
+
+.graph-view__status--error {
+  color: var(--color-danger);
+}
+
+@container graph (max-width: 40rem) {
+  .graph-view {
+    height: auto;
+    padding: var(--space-4) var(--space-3);
+  }
+
+  .graph-view__filters {
+    display: grid;
+    flex: 1 1 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .graph-view__filters select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .graph-view__canvas {
+    flex-basis: 40rem;
+  }
+}
+
+/* Local graph in the connections panel: small marks on the desk, current note in manila. */
+
+.connections-graph {
+  display: block;
+  width: 100%;
+  max-width: 22rem;
+  height: auto;
+}
+
+.connections-graph__edge {
+  stroke: var(--color-muted);
+  stroke-width: 1.25;
+}
+
+.connections-graph__node {
+  cursor: pointer;
+  outline: none;
+}
+
+.connections-graph__mark {
+  fill: var(--color-accent-doc);
+  stroke: var(--color-surface);
+  stroke-width: 5;
+  paint-order: stroke;
+}
+
+.connections-graph__node--slides .connections-graph__mark {
+  fill: var(--color-accent-slides);
+}
+
+.connections-graph__node--todo .connections-graph__mark {
+  fill: var(--color-accent-todo);
+}
+
+.connections-graph__node--dashboard .connections-graph__mark {
+  fill: var(--color-accent-dashboard);
+}
+
+.connections-graph__node--design .connections-graph__mark {
+  fill: var(--color-accent-design);
+}
+
+.connections-graph__node--artifact .connections-graph__mark {
+  fill: var(--color-accent-artifact);
+}
+
+.connections-graph__node--ghost .connections-graph__mark {
+  fill: var(--color-surface);
+  stroke: var(--color-muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 2;
+}
+
+.connections-graph__node--center .connections-graph__mark {
+  fill: var(--shell-here);
+  stroke: var(--shell-here-text);
+  stroke-width: 1.5;
+}
+
+.connections-graph__node:focus-visible .connections-graph__mark {
+  stroke: var(--color-focus);
+  stroke-width: 4;
+  stroke-dasharray: none;
+}
+
+.connections-graph__label {
+  fill: var(--color-text);
+  stroke: var(--color-surface);
+  stroke-width: 4;
+  paint-order: stroke;
+  font: 500 12px var(--font-sans);
+  user-select: none;
+}
+
+.connections-graph__node:is(:hover, :focus-visible) .connections-graph__label,
+.connections-graph__node--center .connections-graph__label {
+  font-weight: 700;
+}

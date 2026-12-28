@@ -45,6 +45,9 @@ const UI_TOKENS = [
   '--color-accent-artifact',
 ] as const;
 
+/** Hairlines that only separate content; never the edge of a control. */
+const DECORATIVE_TOKENS = ['--color-hairline'] as const;
+
 const TEXT_CONTRAST = 4.5;
 const UI_CONTRAST = 3;
 
@@ -694,11 +697,11 @@ describe('default theme', () => {
 
   it('meets WCAG 2.1 AA contrast for every color token in light and dark', () => {
     const { light, dark } = tokensByScheme(DEFAULT_THEME_CSS);
-    const known = [...TEXT_TOKENS, ...SURFACE_TOKENS, ...UI_TOKENS].sort();
+    const known = [...TEXT_TOKENS, ...SURFACE_TOKENS, ...UI_TOKENS, ...DECORATIVE_TOKENS].sort();
     expect([...light.keys()].sort()).toEqual(known);
     expect([...dark.keys()].sort()).toEqual(known);
-    expect(light.get('--color-text')).toBe('#18181b');
-    expect(light.get('--color-bg')).toBe('#f4f4f5');
+    expect(light.get('--color-text')).toBe('#26322f');
+    expect(light.get('--color-bg')).toBe('#e6ebe9');
 
     const failures: string[] = [];
     for (const [scheme, tokens] of [

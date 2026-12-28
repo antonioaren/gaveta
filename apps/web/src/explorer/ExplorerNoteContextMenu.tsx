@@ -1,6 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
+import { createPortal } from 'react-dom';
 import type { NoteOpKind, NoteOpTarget } from '../note-ops/note-op-target.ts';
 import { useI18n } from '../i18n/useI18n.ts';
+import { useContextMenu } from './use-context-menu.ts';
 import { useFixedPositionStyle } from './use-fixed-position.ts';
 
 interface ExplorerNoteContextMenuProps {
@@ -25,29 +27,13 @@ export function ExplorerNoteContextMenu({
   const { t } = useI18n();
   const menuRef = useRef<HTMLDivElement>(null);
   useFixedPositionStyle(menuRef, open, x, y);
-
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-    const onPointerDown = (event: PointerEvent) => {
-      const menu = menuRef.current;
-      if (menu !== null && event.target instanceof Node && menu.contains(event.target)) {
-        return;
-      }
-      onClose();
-    };
-    window.addEventListener('pointerdown', onPointerDown);
-    return () => {
-      window.removeEventListener('pointerdown', onPointerDown);
-    };
-  }, [onClose, open]);
+  useContextMenu(menuRef, open, onClose);
 
   if (!open || target === null) {
     return null;
   }
 
-  return (
+  return createPortal(
     <div
       ref={menuRef}
       className="explorer-context-menu"
@@ -86,6 +72,7 @@ export function ExplorerNoteContextMenu({
               : t('web.common.delete')}
         </button>
       ))}
-    </div>
+    </div>,
+    document.body,
   );
 }

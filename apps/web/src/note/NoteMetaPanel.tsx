@@ -4,6 +4,7 @@ import { fetchNoteRead } from '../api/read-note.ts';
 import { postNoteMeta } from '../api/meta-write.ts';
 import { useI18n } from '../i18n/useI18n.ts';
 import { messageFromCaught } from '../i18n/api-error-message.ts';
+import { IconButton } from '../ui/IconButton.tsx';
 import { formatTagsInput, parseTagsInput } from '../new-note/parse-tags.ts';
 
 interface NoteMetaPanelProps {
@@ -12,7 +13,61 @@ interface NoteMetaPanelProps {
   readonly initialAliases: readonly string[];
 }
 
-export function NoteMetaPanel({ noteRef, initialTags, initialAliases }: NoteMetaPanelProps) {
+/** Tags and aliases in one line. The form mounts on request, so it starts from the current index. */
+export function NoteMetaPanel(props: NoteMetaPanelProps) {
+  const { t } = useI18n();
+  const formId = useId();
+  const [editing, setEditing] = useState(false);
+  const { initialTags: tags, initialAliases: aliases } = props;
+
+  return (
+    <div
+      className="note-meta-panel"
+      role="group"
+      aria-label={t('web.noteMeta.aria')}
+      data-testid="note-meta-panel"
+    >
+      <div className="note-meta-panel__line">
+        <div className="note-meta-panel__summary">
+          {tags.length > 0 ? (
+            <ul className="note-meta-panel__tags" aria-label={t('web.noteMeta.tags')}>
+              {tags.map((tag) => (
+                <li key={tag} className="note-meta-panel__tag">
+                  {tag}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <span className="note-meta-panel__quiet">{t('web.noteMeta.noTags')}</span>
+          )}
+          {aliases.length > 0 ? (
+            <span className="note-meta-panel__quiet">
+              {t('web.noteMeta.aliasLine', { names: aliases.join(', ') })}
+            </span>
+          ) : null}
+        </div>
+        <IconButton
+          icon={editing ? 'close' : 'edit'}
+          label={editing ? t('web.noteMeta.close') : t('web.noteMeta.edit')}
+          aria-expanded={editing}
+          aria-controls={formId}
+          data-testid="note-meta-edit"
+          onClick={() => {
+            setEditing((current) => !current);
+          }}
+        />
+      </div>
+      {editing ? <NoteMetaForm id={formId} {...props} /> : null}
+    </div>
+  );
+}
+
+function NoteMetaForm({
+  id,
+  noteRef,
+  initialTags,
+  initialAliases,
+}: NoteMetaPanelProps & { readonly id: string }) {
   const { t } = useI18n();
   const tagsId = useId();
   const aliasesId = useId();
@@ -68,60 +123,52 @@ export function NoteMetaPanel({ noteRef, initialTags, initialAliases }: NoteMeta
   }, [aliasesInput, hash, noteRef, tagsInput, t]);
 
   return (
-    <details
-      className="note-meta-panel"
-      open
-      aria-label={t('web.noteMeta.aria')}
-      data-testid="note-meta-panel"
-    >
-      <summary className="note-meta-panel__summary">{t('web.noteMeta.title')}</summary>
-      <div className="note-meta-panel__body">
-        <label className="field" htmlFor={tagsId}>
-          <span className="field__label">{t('web.noteMeta.tags')}</span>
-          <input
-            id={tagsId}
-            className="field__control"
-            value={tagsInput}
-            onChange={(event) => {
-              setTagsInput(event.target.value);
-            }}
-            data-testid="note-meta-tags"
-          />
-        </label>
-        <label className="field" htmlFor={aliasesId}>
-          <span className="field__label">{t('web.noteMeta.aliases')}</span>
-          <input
-            id={aliasesId}
-            className="field__control"
-            value={aliasesInput}
-            onChange={(event) => {
-              setAliasesInput(event.target.value);
-            }}
-            data-testid="note-meta-aliases"
-          />
-        </label>
-        {error !== null ? (
-          <p className="note-meta-panel__error" role="alert">
-            {error}
-          </p>
-        ) : null}
-        {saved ? (
-          <p className="note-meta-panel__ok" data-testid="note-meta-saved">
-            {t('web.noteMeta.saved')}
-          </p>
-        ) : null}
-        <button
-          type="button"
-          className="ui-btn ui-btn--subtle ui-btn--sm note-meta-panel__save"
-          disabled={saving || hash === null}
-          data-testid="note-meta-save"
-          onClick={() => {
-            void save();
+    <div id={id} className="note-meta-panel__body">
+      <label className="field" htmlFor={tagsId}>
+        <span className="field__label">{t('web.noteMeta.tags')}</span>
+        <input
+          id={tagsId}
+          className="field__control"
+          value={tagsInput}
+          onChange={(event) => {
+            setTagsInput(event.target.value);
           }}
-        >
-          {saving ? t('web.common.saving') : t('web.noteMeta.save')}
-        </button>
-      </div>
-    </details>
+          data-testid="note-meta-tags"
+        />
+      </label>
+      <label className="field" htmlFor={aliasesId}>
+        <span className="field__label">{t('web.noteMeta.aliases')}</span>
+        <input
+          id={aliasesId}
+          className="field__control"
+          value={aliasesInput}
+          onChange={(event) => {
+            setAliasesInput(event.target.value);
+          }}
+          data-testid="note-meta-aliases"
+        />
+      </label>
+      {error !== null ? (
+        <p className="note-meta-panel__error" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {saved ? (
+        <p className="note-meta-panel__ok" data-testid="note-meta-saved">
+          {t('web.noteMeta.saved')}
+        </p>
+      ) : null}
+      <button
+        type="button"
+        className="ui-btn ui-btn--primary ui-btn--md note-meta-panel__save"
+        disabled={saving || hash === null}
+        data-testid="note-meta-save"
+        onClick={() => {
+          void save();
+        }}
+      >
+        {saving ? t('web.common.saving') : t('web.noteMeta.save')}
+      </button>
+    </div>
   );
 }

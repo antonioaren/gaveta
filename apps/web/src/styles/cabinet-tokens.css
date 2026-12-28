@@ -1,0 +1,85 @@
+/*
+ * Cabinet palette for the app shell. These colours never reach notes, so they live here and not in
+ * design-tokens.css. Manila (`--shell-here`) only marks where you are: view, tab, note, graph node.
+ */
+
+:root {
+  --font-label: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --shell-cabinet: #0f4a4d;
+  --shell-drawer: #19595c;
+  --shell-edge: #33777a;
+  --shell-cabinet-text: #eef6f5;
+  --shell-cabinet-muted: #b4d2d0;
+  --shell-here: #f4c95d;
+  --shell-here-text: #2b2006;
+  --shell-label: #f8faf8;
+  --shell-label-text: #14211f;
+  --shell-type-doc: #8ccbe3;
+  --shell-type-slides: #cbb3f0;
+  --shell-type-todo: #a0d28f;
+  --shell-type-dashboard: #f7ab7a;
+  --shell-type-design: #f59aba;
+  --shell-type-artifact: #aeb6f7;
+}
+
+html[data-theme='dark'] {
+  --shell-cabinet: #12292a;
+  --shell-drawer: #1b3839;
+  --shell-edge: #36595a;
+  --shell-cabinet-text: #d6e2e0;
+  --shell-cabinet-muted: #9db8b6;
+  --shell-here: #d1ae5b;
+  --shell-here-text: #2b2006;
+  --shell-label: #cdd6d3;
+  --shell-label-text: #14211f;
+  --shell-type-doc: #8ccbe3;
+  --shell-type-slides: #cbb3f0;
+  --shell-type-todo: #a0d28f;
+  --shell-type-dashboard: #f7ab7a;
+  --shell-type-design: #f59aba;
+  --shell-type-artifact: #aeb6f7;
+}
+
+.ui-icon {
+  flex: none;
+}
+
+.note-type-icon--unknown {
+  color: var(--color-muted);
+}
+
+.note-type-icon--doc {
+  color: var(--color-accent-doc);
+}
+
+.note-type-icon--slides {
+  color: var(--color-accent-slides);
+}
+
+.note-type-icon--todo {
+  color: var(--color-accent-todo);
+}
+
+.note-type-icon--dashboard {
+  color: var(--color-accent-dashboard);
+}
+
+.note-type-icon--design {
+  color: var(--color-accent-design);
+}
+
+.note-type-icon--artifact {
+  color: var(--color-accent-artifact);
+}
+
+.gaveta-mark {
+  flex: none;
+}
+
+.gaveta-mark__front {
+  fill: var(--shell-here);
+}
+
+.gaveta-mark__detail {
+  fill: var(--shell-cabinet);
+}

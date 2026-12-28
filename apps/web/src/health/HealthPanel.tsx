@@ -32,8 +32,12 @@ export function HealthPanel() {
   return (
     <aside className="health" aria-label={t('web.health.aria')}>
       <header className="health__header">
-        <h2 className="health__title">{t('web.health.title')}</h2>
-        <p className="health__hint">{t('web.health.hint')}</p>
+        <h2 className="rail-title">
+          {t('web.health.title')}
+          {report !== null && report.findings.length > 0 ? (
+            <span className="rail-title__count">{report.findings.length}</span>
+          ) : null}
+        </h2>
       </header>
       <div className="health__body">
         {externalChangeNotice ? (

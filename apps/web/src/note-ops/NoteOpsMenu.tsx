@@ -1,12 +1,4 @@
-import {
-  MoreHorizontal,
-  Pencil,
-  Code2,
-  Download,
-  PencilLine,
-  FolderInput,
-  Trash2,
-} from 'lucide-react';
+import { Icon } from '../ui/Icon.tsx';
 import { useI18n } from '../i18n/useI18n.ts';
 import type { NoteOpKind, NoteOpTarget } from './note-op-target.ts';
 import { Button } from '../ui/Button.tsx';
@@ -35,7 +27,7 @@ export function NoteOpsMenuButtons({
         testId="note-actions-menu"
         trigger={({ open, toggle, menuId }) => (
           <IconButton
-            icon={MoreHorizontal}
+            icon="more_horiz"
             label={t('web.noteOps.more.aria')}
             data-testid="note-actions-menu-trigger"
             aria-expanded={open}
@@ -50,7 +42,7 @@ export function NoteOpsMenuButtons({
             onExport();
           }}
         >
-          <Download aria-hidden size={16} strokeWidth={2} />
+          <Icon name="download" size={16} />
           {t('web.common.exportMarkdown')}
         </DropdownMenuItem>
         <DropdownMenuItem
@@ -59,7 +51,7 @@ export function NoteOpsMenuButtons({
             onOpen('rename', target);
           }}
         >
-          <PencilLine aria-hidden size={16} strokeWidth={2} />
+          <Icon name="drive_file_rename" size={16} />
           {t('web.common.rename')}
         </DropdownMenuItem>
         <DropdownMenuItem
@@ -68,7 +60,7 @@ export function NoteOpsMenuButtons({
             onOpen('move', target);
           }}
         >
-          <FolderInput aria-hidden size={16} strokeWidth={2} />
+          <Icon name="drive_file_move" size={16} />
           {t('web.common.move')}
         </DropdownMenuItem>
         <DropdownMenuItem
@@ -78,7 +70,7 @@ export function NoteOpsMenuButtons({
             onOpen('delete', target);
           }}
         >
-          <Trash2 aria-hidden size={16} strokeWidth={2} />
+          <Icon name="delete" size={16} />
           {t('web.common.delete')}
         </DropdownMenuItem>
       </DropdownMenu>
@@ -98,18 +90,18 @@ export function NoteToolbarPrimary({
   const { t } = useI18n();
   return (
     <div className="note-toolbar__primary">
+      <Button variant="outline" data-testid="enter-code-mode" onClick={onCodeMode}>
+        <Icon name="code" size={20} />
+        {t('web.note.mode.code')}
+      </Button>
       <Button
-        variant="primary"
+        variant="outline"
         data-testid="note-edit-button"
         disabled={loadingEdit}
         onClick={onEdit}
       >
-        <Pencil aria-hidden size={16} strokeWidth={2} />
+        <Icon name="edit" size={20} />
         {loadingEdit ? t('web.common.opening') : t('web.note.edit')}
-      </Button>
-      <Button variant="ghost" data-testid="enter-code-mode" onClick={onCodeMode}>
-        <Code2 aria-hidden size={16} strokeWidth={2} />
-        {t('web.note.mode.code')}
       </Button>
     </div>
   );
