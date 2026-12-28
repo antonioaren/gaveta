@@ -138,4 +138,9 @@ describe('reading style', () => {
     expect(DEFAULT_THEME_CSS).not.toMatch(/data-reading-(?:size|width)='medium'/);
     expect(DEFAULT_THEME_CSS).not.toContain("data-reading-font='serif'");
   });
+
+  it('does not nest :has() inside :has(), which browsers discard', () => {
+    const nestedHas = /:has\([^)]*:has\(/;
+    expect(DEFAULT_THEME_CSS.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(nestedHas);
+  });
 });

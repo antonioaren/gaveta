@@ -920,12 +920,8 @@ article > iframe[sandbox] {
 }
 
 /* Room for the outline beside a full-width text column. */
-body:has(> .gaveta-render--doc) {
+body:has(> .gaveta-render--doc > .gaveta-render__toc) {
   max-width: calc(var(--measure) + var(--space-8) + 14rem + 2 * var(--space-5));
-}
-
-body:has(> .gaveta-render--doc:not(:has(.gaveta-render__toc))) {
-  max-width: calc(var(--measure) + 2 * var(--space-5));
 }
 
 .gaveta-render--doc {

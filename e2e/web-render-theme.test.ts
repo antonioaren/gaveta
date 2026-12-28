@@ -119,3 +119,33 @@ it('REQ-APP-02: dark shell preference syncs gaveta:theme to the render iframe', 
     removeTempTree(vault);
   }
 });
+
+it('REQ-APP-02: doc notes without a TOC keep the narrow reading column at wide viewports', async () => {
+  const vault = mkdtempSync(join(tmpdir(), 'gaveta-render-theme-'));
+  cpSync(DEMO_VAULT, vault, { recursive: true });
+  try {
+    const {
+      json: { data },
+    } = await startServe(vault);
+    const page = await newWebPage(browser);
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await page.goto(data.url, { waitUntil: 'networkidle' });
+
+    await page.getByTestId('explorer-note-welcome.html').click();
+    await page.getByTestId('note-render-frame').waitFor();
+
+    const frame = page.frameLocator('[data-testid="note-render-frame"]');
+    await frame.locator('body').waitFor({ timeout: 30_000 });
+    await frame.locator('.gaveta-render--doc').waitFor();
+
+    expect(await frame.locator('.gaveta-render__toc').count()).toBe(0);
+
+    const columnEm = await frame.locator('.gaveta-render__main').evaluate((main) => {
+      const size = Number.parseFloat(getComputedStyle(main).fontSize);
+      return main.clientWidth / size;
+    });
+    expect(columnEm).toBeCloseTo(30.5, 0);
+  } finally {
+    removeTempTree(vault);
+  }
+});
