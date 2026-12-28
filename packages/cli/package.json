@@ -22,7 +22,7 @@
     "@gaveta/core": "workspace:*",
     "@gaveta/i18n": "workspace:*",
     "@gaveta/server": "workspace:*",
-    "@modelcontextprotocol/sdk": "1.32.2",
+    "@modelcontextprotocol/sdk": "1.32.3",
     "commander": "15.1.0",
     "zod": "4.6.7"
   },
